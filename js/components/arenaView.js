@@ -1,19 +1,17 @@
 // Convivium — Translation Arena
-// Blind pairwise battle between two anonymous translations.
-// The user picks the better one; an ELO leaderboard is maintained.
+// Blind pairwise battle between two anonymous translations with true Random Mode,
+// zero pre-vote DOM identity leakage, poetic line formatting, and direct Studio jump.
 
-import { TEXTS } from "../data/texts.js";
+import { CorpusLoader } from "../services/corpusLoader.js";
 import { StorageService } from "../services/storage.js";
+import { escapeHtml, escapeAttr, formatPoeticLines, getLanguageMeta, showToast } from "../services/utils.js";
 
-// ─── Pick only texts that have 2+ translation editions ─────────────────────
-function getArenaTexts() {
-  const custom = StorageService.getCustomTexts();
-  return [...TEXTS, ...custom].filter(
+function getArenaManifest() {
+  return CorpusLoader.getManifest().filter(
     t => (t.sourceEditions || []).filter(e => e.type === "translation").length >= 2
   );
 }
 
-// ─── Shuffle helper ─────────────────────────────────────────────────────────
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -23,7 +21,6 @@ function shuffle(arr) {
   return a;
 }
 
-// ─── Random segment from text ───────────────────────────────────────────────
 function pickSegment(text) {
   const segs = (text.segments || []).filter(
     s => s.translations && Object.keys(s.translations).length >= 2
@@ -32,32 +29,41 @@ function pickSegment(text) {
   return segs[Math.floor(Math.random() * segs.length)];
 }
 
-// ─── Arena State ─────────────────────────────────────────────────────────────
-const ArenaView = {
+export const ArenaView = {
+  lockedTextId: "", // "" = genuine Random mode; non-empty = pinned to specific work
   text: null,
   segment: null,
   edA: null,
   edB: null,
   voted: false,
-  winnerId: null,
+  winnerSlot: null, // "A" | "B"
 
-  // ─── Prepare a fresh matchup ──────────────────────────────────────────────
-  newMatchup(preferTextId) {
-    this.voted    = false;
-    this.winnerId = null;
+  async newMatchup(preferTextId = "") {
+    this.lockedTextId = preferTextId || "";
+    this.voted = false;
+    this.winnerSlot = null;
 
-    const allTexts = getArenaTexts();
-    if (!allTexts.length) { this.text = null; return; }
+    const allMeta = getArenaManifest();
+    if (!allMeta.length) {
+      this.text = null;
+      return;
+    }
 
-    const candidates = preferTextId
-      ? allTexts.filter(t => t.id === preferTextId)
-      : allTexts;
-    this.text = (candidates.length ? candidates : allTexts)[
-      Math.floor(Math.random() * (candidates.length || allTexts.length))
+    const candidates = this.lockedTextId
+      ? allMeta.filter(t => t.id === this.lockedTextId)
+      : allMeta;
+    const chosenMeta = (candidates.length ? candidates : allMeta)[
+      Math.floor(Math.random() * (candidates.length || allMeta.length))
     ];
 
+    this.text = await CorpusLoader.loadTextById(chosenMeta.id);
+    if (!this.text) return;
+
     this.segment = pickSegment(this.text);
-    if (!this.segment) { this.text = null; return; }
+    if (!this.segment) {
+      this.text = null;
+      return;
+    }
 
     const transEditions = shuffle(
       this.text.sourceEditions.filter(
@@ -67,16 +73,20 @@ const ArenaView = {
     [this.edA, this.edB] = transEditions;
   },
 
-  // ─── Public render entry ─────────────────────────────────────────────────
-  render(containerEl, preferTextId) {
-    this.newMatchup(preferTextId || "");
+  async render(containerEl, preferTextId = "") {
+    containerEl.innerHTML = `
+      <div class="studio-loading">
+        <div style="font-size: 2rem;">⚔️</div>
+        <div>Preparing blind translation matchup…</div>
+      </div>`;
+    await this.newMatchup(preferTextId);
     this._paint(containerEl);
   },
 
-  // ─── Paint current state ─────────────────────────────────────────────────
   _paint(containerEl) {
-    const ratings     = StorageService.getArenaRatings();
+    const ratings = StorageService.getArenaRatings();
     const leaderboard = this._buildLeaderboard(ratings);
+    const arenaWorks = getArenaManifest();
 
     if (!this.text || !this.segment) {
       containerEl.innerHTML = `
@@ -91,16 +101,16 @@ const ArenaView = {
     const textA = this.segment.translations[this.edA.id] || "";
     const textB = this.segment.translations[this.edB.id] || "";
     const sourceEd = this.text.sourceEditions.find(e => e.type === "source");
+    const langMeta = getLanguageMeta(this.text.language);
 
     containerEl.innerHTML = `
       <div class="arena-shell" id="arena-shell">
 
-        <!-- Header -->
         <div class="arena-header">
           <div class="arena-title-block">
             <h1 class="arena-title">⚔️ Translation Arena</h1>
             <p class="arena-subtitle">
-              Which translation speaks to you? Translators are anonymous until you vote.
+              Which translation speaks to you? Translators remain completely anonymous until you vote.
             </p>
           </div>
           <div class="arena-header-actions">
@@ -109,51 +119,47 @@ const ArenaView = {
                 📖 Work:
               </label>
               <select id="arena-text-select" class="arena-select">
-                <option value="">Random text</option>
-                ${getArenaTexts().map(t => `
-                  <option value="${t.id}" ${this.text.id === t.id ? "selected" : ""}>
-                    ${t.title}
+                <option value="" ${this.lockedTextId === "" ? "selected" : ""}>🎲 Random work (${arenaWorks.length})</option>
+                ${arenaWorks.map(t => `
+                  <option value="${escapeAttr(t.id)}" ${this.lockedTextId === t.id ? "selected" : ""}>
+                    ${escapeHtml(t.title)}
                   </option>`).join("")}
               </select>
             </div>
-            <button class="btn btn-secondary btn-sm" id="arena-next-btn">🔀 New Matchup</button>
+            <button class="btn btn-secondary btn-sm" id="arena-next-btn">🔀 Skip / New Matchup</button>
             <button class="btn btn-ghost btn-sm" id="arena-reset-btn">🗑️ Reset Ratings</button>
           </div>
         </div>
 
-        <!-- Passage context strip -->
         <div class="arena-context-strip">
-          <span class="arena-work-badge">${this.text.title} &mdash; <em>${this.text.originalTitle}</em></span>
-          <span class="arena-ref-badge">📍 ${this.segment.ref}</span>
-          ${sourceEd ? `<span class="arena-source-text font-cardo">${this.segment.source}</span>` : ""}
+          <span class="arena-work-badge">${escapeHtml(this.text.title)} &mdash; <em>${escapeHtml(this.text.originalTitle)}</em></span>
+          <span class="arena-ref-badge">📍 ${escapeHtml(this.segment.ref)}</span>
+          ${sourceEd ? `<span class="arena-source-text" lang="${langMeta.bcp47}" dir="${langMeta.dir}">${formatPoeticLines(this.segment.source)}</span>` : ""}
         </div>
 
-        <!-- Battle cards -->
         <div class="arena-battle-grid" id="arena-battle-grid">
           ${this._renderCard("A", textA)}
           <div class="arena-vs-divider"><span class="arena-vs-label">VS</span></div>
           ${this._renderCard("B", textB)}
         </div>
 
-        <!-- Result banner (shown after vote) -->
         <div class="arena-result" id="arena-result" style="display:${this.voted ? "flex" : "none"}">
           ${this.voted ? this._renderResult() : ""}
         </div>
 
-        <!-- Leaderboard -->
         <div class="arena-leaderboard-section">
           <div class="arena-leaderboard-header">
-            <h2 class="arena-leaderboard-title">🏆 Leaderboard &mdash; ${this.text.title}</h2>
-            <span style="font-size:0.8rem;color:var(--text-muted);">ELO-ranked by your votes</span>
+            <h2 class="arena-leaderboard-title">🏆 Leaderboard &mdash; ${escapeHtml(this.text.title)}</h2>
+            <span style="font-size:0.8rem;color:var(--text-muted);">ELO-ranked by your blind votes</span>
           </div>
           ${leaderboard.length ? `
             <div class="arena-leaderboard-grid">
               ${leaderboard.map((item, i) => `
                 <div class="arena-lb-row ${i === 0 ? "rank-1" : i === 1 ? "rank-2" : i === 2 ? "rank-3" : ""}">
-                  <span class="rank-badge">${["🥇","🥈","🥉"][i] || "#" + (i+1)}</span>
+                  <span class="rank-badge">${["🥇", "🥈", "🥉"][i] || "#" + (i + 1)}</span>
                   <div class="lb-ed-info">
-                    <span class="lb-ed-name">${item.name}</span>
-                    <span class="lb-ed-year">${item.year}</span>
+                    <span class="lb-ed-name">${escapeHtml(item.name)}</span>
+                    <span class="lb-ed-year">${escapeHtml(item.year || "")}</span>
                   </div>
                   <div class="lb-stats">
                     <span class="lb-elo">${item.rating.elo}</span>
@@ -167,7 +173,7 @@ const ArenaView = {
                 </div>`).join("")}
             </div>` : `
             <p class="arena-empty-lb">
-              No matches yet for <strong>${this.text.title}</strong>. Vote above to start ranking translations!
+              No matches recorded yet for <strong>${escapeHtml(this.text.title)}</strong>. Vote above to start ranking its translations!
             </p>`}
         </div>
 
@@ -177,23 +183,23 @@ const ArenaView = {
   },
 
   _renderCard(slot, text) {
-    const edId     = slot === "A" ? this.edA.id : this.edB.id;
-    const ed       = slot === "A" ? this.edA     : this.edB;
-    const isWinner = this.voted && this.winnerId === edId;
-    const isLoser  = this.voted && this.winnerId !== null && this.winnerId !== edId;
+    const ed = slot === "A" ? this.edA : this.edB;
+    const isWinner = this.voted && this.winnerSlot === slot;
+    const isLoser = this.voted && this.winnerSlot !== null && this.winnerSlot !== slot;
 
+    // Notice: no edition ID is exposed in DOM attributes prior to voting!
     return `
       <div class="arena-card ${this.voted ? (isWinner ? "winner-card" : "loser-card") : ""}"
-           id="arena-card-${slot}" data-slot="${slot}" data-ed-id="${edId}">
+           id="arena-card-${slot}" data-slot="${slot}">
         <div class="arena-card-label">
           ${this.voted
-            ? `<span class="arena-translator-reveal">${isWinner ? "🏆 " : ""}${ed.name}${ed.year ? " (" + ed.year + ")" : ""}${isWinner ? " — Winner!" : ""}</span>`
+            ? `<span class="arena-translator-reveal">${isWinner ? "🏆 " : ""}${escapeHtml(ed.name)}${ed.year ? " (" + escapeHtml(ed.year) + ")" : ""}${isWinner ? " — Winner!" : ""}</span>`
             : `<span class="arena-anon-badge">Translation ${slot}</span>`}
         </div>
-        <blockquote class="arena-passage">${text}</blockquote>
+        <blockquote class="arena-passage">${formatPoeticLines(text)}</blockquote>
         ${!this.voted
-          ? `<button class="btn arena-vote-btn" data-vote="${edId}" id="arena-vote-${slot}">
-               👑 This one
+          ? `<button class="btn arena-vote-btn" data-vote-slot="${slot}" id="arena-vote-${slot}">
+               👑 Prefer Translation ${slot}
              </button>`
           : `<div class="arena-result-chip ${isWinner ? "chip-win" : "chip-lose"}">
                ${isWinner ? "✓ Your choice" : "✗ Not chosen"}
@@ -202,21 +208,29 @@ const ArenaView = {
   },
 
   _renderResult() {
-    const winner  = this.edA.id === this.winnerId ? this.edA : this.edB;
-    const loser   = this.edA.id === this.winnerId ? this.edB : this.edA;
+    const winner = this.winnerSlot === "A" ? this.edA : this.edB;
+    const loser = this.winnerSlot === "A" ? this.edB : this.edA;
     const wRating = StorageService.getEditionRating(this.text.id, winner.id);
     const lRating = StorageService.getEditionRating(this.text.id, loser.id);
+    const sourceId = this.text.sourceEditions.find(e => e.type === "source")?.id || "";
+    const edParam = [sourceId, this.edA.id, this.edB.id].filter(Boolean).join(",");
+
     return `
-      <div class="arena-result-banner">
+      <div class="arena-result-banner" style="flex-wrap: wrap;">
         <div class="result-icon">🏆</div>
-        <div>
-          <div class="result-winner-name">${winner.name} wins this round!</div>
+        <div style="flex: 1; min-width: 200px;">
+          <div class="result-winner-name">${escapeHtml(winner.name)} wins this round!</div>
           <div class="result-elo-change">
-            New ELO &mdash; ${winner.name}: <strong>${wRating.elo}</strong>
-            &nbsp;|&nbsp; ${loser.name}: <strong>${lRating.elo}</strong>
+            New ELO &mdash; ${escapeHtml(winner.name)}: <strong>${wRating.elo}</strong>
+            &nbsp;|&nbsp; ${escapeHtml(loser.name)}: <strong>${lRating.elo}</strong>
           </div>
         </div>
-        <button class="btn btn-primary" id="arena-continue-btn">⚔️ Next Match</button>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <a href="#/compare/${encodeURIComponent(this.text.id)}?segment=${encodeURIComponent(this.segment.ref)}&editions=${encodeURIComponent(edParam)}" class="btn btn-secondary btn-sm">
+            ⚡ Open in Studio
+          </a>
+          <button class="btn btn-primary btn-sm" id="arena-continue-btn">⚔️ Next Match</button>
+        </div>
       </div>`;
   },
 
@@ -230,47 +244,37 @@ const ArenaView = {
   },
 
   _attachEvents(containerEl) {
-    // Vote
     containerEl.querySelectorAll(".arena-vote-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        const votedId = btn.dataset.vote;
-        const otherId = votedId === this.edA.id ? this.edB.id : this.edA.id;
-        StorageService.recordArenaResult(this.text.id, votedId, otherId);
-        this.voted    = true;
-        this.winnerId = votedId;
+        const slot = btn.dataset.voteSlot;
+        const winnerEd = slot === "A" ? this.edA : this.edB;
+        const loserEd = slot === "A" ? this.edB : this.edA;
+        StorageService.recordArenaResult(this.text.id, winnerEd.id, loserEd.id);
+        this.voted = true;
+        this.winnerSlot = slot;
         this._paint(containerEl);
       });
     });
 
-    // Next (skip / after vote)
-    const nextBtn = containerEl.querySelector("#arena-next-btn");
-    nextBtn?.addEventListener("click", () => {
-      const sel = containerEl.querySelector("#arena-text-select");
-      this.render(containerEl, sel?.value || "");
+    containerEl.querySelector("#arena-next-btn")?.addEventListener("click", () => {
+      this.render(containerEl, this.lockedTextId);
     });
 
-    // Continue after vote
-    const contBtn = containerEl.querySelector("#arena-continue-btn");
-    contBtn?.addEventListener("click", () => {
-      const sel = containerEl.querySelector("#arena-text-select");
-      this.render(containerEl, sel?.value || this.text.id);
+    containerEl.querySelector("#arena-continue-btn")?.addEventListener("click", () => {
+      this.render(containerEl, this.lockedTextId);
     });
 
-    // Text selector
     const sel = containerEl.querySelector("#arena-text-select");
     sel?.addEventListener("change", () => {
       this.render(containerEl, sel.value || "");
     });
 
-    // Reset
-    const resetBtn = containerEl.querySelector("#arena-reset-btn");
-    resetBtn?.addEventListener("click", () => {
+    containerEl.querySelector("#arena-reset-btn")?.addEventListener("click", () => {
       if (confirm("Reset all Arena ELO ratings? This cannot be undone.")) {
         StorageService.resetArenaRatings();
+        showToast("Arena ratings reset", "info");
         this._paint(containerEl);
       }
     });
   }
 };
-
-export { ArenaView };

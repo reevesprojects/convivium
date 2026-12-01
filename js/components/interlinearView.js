@@ -1,74 +1,152 @@
 // Convivium Interlinear & Stacked Comparative View Component
 
-import { TEXTS } from "../data/texts.js";
 import { AUTHORS } from "../data/authors.js";
-import { TRANSLATORS } from "../data/translators.js";
+import { CorpusLoader } from "../services/corpusLoader.js";
 import { StorageService } from "../services/storage.js";
 import { DiffService } from "../services/diff.js";
+import { ScansionService } from "../services/scansion.js";
 import { CommentaryDrawer } from "./commentaryDrawer.js";
+import { ShareCardModal } from "./shareCardModal.js";
+import { escapeHtml, escapeAttr, formatPoeticLines, getLanguageMeta, showToast } from "../services/utils.js";
+import {
+  buildStudioHash,
+  syncStudioUrlSilently,
+  resolveSectionId,
+  renderSourceWithLexicon,
+  attachLexiconPopovers,
+  closeLexiconPopover,
+  sortEditionsChronologically
+} from "../services/studioHelpers.js";
 
 export const InterlinearView = {
   text: null,
+  textId: null,
   activeEditions: [],
   selectedSegmentRef: null,
   diffMode: false,
-  currentSection: null, // Section ID for passage navigation
+  baselineEdition: "",
+  showLiteral: true,
+  showScansion: false,
+  currentSection: null,
+  _cleanupFns: [],
 
-  init(textId, targetSegmentRef = null) {
-    const customTexts = StorageService.getCustomTexts();
-    this.text = [...TEXTS, ...customTexts].find(t => t.id === textId);
-    if (!this.text) return false;
-
-    const settings = StorageService.getSettings();
-    this.diffMode = settings.diffHighlight || false;
-
-    const validEdIds = new Set(this.text.sourceEditions.filter(e => e.type === "translation").map(e => e.id));
-    const allValid = this.activeEditions && this.activeEditions.length > 0 && this.activeEditions.every(id => validEdIds.has(id));
-
-    if (!allValid) {
-      this.activeEditions = this.text.sourceEditions.filter(e => e.type === "translation").map(e => e.id).slice(0, 3);
-    }
-
-    if (targetSegmentRef) {
-      this.selectedSegmentRef = targetSegmentRef;
-    }
-
-    // Default to first section if the text has sections
-    if (this.text.sections && this.text.sections.length > 0) {
-      const validSectionIds = new Set(this.text.sections.map(s => s.id));
-      if (!this.currentSection || !validSectionIds.has(this.currentSection)) {
-        this.currentSection = this.text.sections[0].id;
-      }
-    } else {
-      this.currentSection = null;
-    }
-
-    return true;
+  destroy() {
+    this._cleanupFns.forEach(fn => fn());
+    this._cleanupFns = [];
+    closeLexiconPopover();
   },
 
-  render(containerEl) {
+  async loadAndRender(containerEl, textId, routeParams = new URLSearchParams()) {
+    this.destroy();
+    const isSameText = this.textId === textId && this.text;
+    this.textId = textId;
+
+    if (!isSameText) {
+      containerEl.innerHTML = `
+        <div class="studio-loading">
+          <div style="font-size: 2rem;">📜</div>
+          <div>Loading interlinear comparison…</div>
+        </div>`;
+    }
+
+    const loaded = await CorpusLoader.loadTextById(textId);
+    if (this.textId !== textId) return;
+    this.text = loaded;
+
     if (!this.text) {
-      containerEl.innerHTML = `<div style="padding: 2rem; text-align: center;">Text not found.</div>`;
+      containerEl.innerHTML = `<div style="padding: 2rem; text-align: center;">Text not found. <a href="#/catalog" class="btn btn-secondary btn-sm">Return to Catalog</a></div>`;
       return;
     }
 
-    this.activeEditions = this.activeEditions.filter(edId => this.text.sourceEditions.some(e => e.id === edId));
+    const settings = StorageService.getSettings();
+    this.diffMode = settings.diffHighlight || false;
+    this.showLiteral = settings.showLiteralGloss !== false;
+
+    const reqEditions = (routeParams.get("editions") || "").split(",").map(s => s.trim()).filter(Boolean);
+    const reqSection = routeParams.get("section") || "";
+    const reqSegment = routeParams.get("segment") || "";
+    const reqBaseline = routeParams.get("baseline") || "";
+
+    const validTransIds = new Set(this.text.sourceEditions.filter(e => e.type === "translation").map(e => e.id));
+    const filteredReq = reqEditions.filter(id => validTransIds.has(id));
+
+    if (filteredReq.length > 0) {
+      this.activeEditions = filteredReq;
+    } else if (!isSameText || !this.activeEditions.length || !this.activeEditions.every(id => validTransIds.has(id))) {
+      this.activeEditions = [...validTransIds].slice(0, 3);
+    }
+
+    this.baselineEdition = (reqBaseline === "literal" || validTransIds.has(reqBaseline)) ? reqBaseline : "";
+    this.selectedSegmentRef = reqSegment || (isSameText ? this.selectedSegmentRef : null);
+    this.currentSection = resolveSectionId(
+      this.text,
+      reqSection,
+      this.selectedSegmentRef,
+      isSameText ? this.currentSection : null
+    );
+
+    this.render(containerEl, Boolean(reqSegment));
+  },
+
+  _syncUrl() {
+    if (!this.text) return;
+    syncStudioUrlSilently(this.text.id, {
+      mode: "interlinear",
+      section: this.currentSection,
+      segment: this.selectedSegmentRef,
+      editions: this.activeEditions,
+      baseline: this.baselineEdition
+    });
+  },
+
+  navigateToSegment(containerEl, segmentRef) {
+    if (!this.text) return;
+    const neededSection = resolveSectionId(this.text, this.currentSection, segmentRef, this.currentSection);
+    this.selectedSegmentRef = segmentRef;
+    StorageService.saveLastVisited(this.text.id, segmentRef);
+
+    if (neededSection !== this.currentSection) {
+      this.currentSection = neededSection;
+      this.render(containerEl, true);
+      return;
+    }
+
+    const targetCard = containerEl.querySelector(`[data-seg-ref="${CSS.escape(segmentRef)}"]`);
+    if (targetCard) {
+      targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    this._syncUrl();
+    CommentaryDrawer.open(this.text, segmentRef, {
+      onNavigateSegment: (nextRef) => this.navigateToSegment(containerEl, nextRef)
+    });
+  },
+
+  render(containerEl, scrollToSelected = false) {
+    this.destroy();
+    if (!this.text) return;
+
+    this.activeEditions = this.activeEditions.filter(edId =>
+      this.text.sourceEditions.some(e => e.id === edId && e.type === "translation")
+    );
     if (this.activeEditions.length === 0) {
-      this.activeEditions = this.text.sourceEditions.filter(e => e.type === "translation").map(e => e.id);
+      this.activeEditions = this.text.sourceEditions.filter(e => e.type === "translation").map(e => e.id).slice(0, 3);
     }
 
     const author = AUTHORS.find(a => a.id === this.text.authorId);
     const authorName = author ? author.name : this.text.authorId;
-    const settings = StorageService.getSettings();
+    const langMeta = getLanguageMeta(this.text.language);
+    const hasMeter = Boolean(
+      this.text.segments?.some(s => s.scansion) ||
+      ScansionService.getMeterInfo(this.text.sourceEditions?.find(e => e.type === "source")?.meter, this.text.format)
+    );
 
-    // Compute visible segments (filtered by current section)
     const hasSections = this.text.sections && this.text.sections.length > 1;
-    let visibleSegments = this.text.segments;
+    let visibleSegments = this.text.segments || [];
     if (hasSections && this.currentSection) {
       const section = this.text.sections.find(s => s.id === this.currentSection);
       if (section) {
         const refSet = new Set(section.segmentRefs);
-        visibleSegments = this.text.segments.filter(seg => refSet.has(seg.ref));
+        visibleSegments = visibleSegments.filter(seg => refSet.has(seg.ref));
       }
     }
     const currentSectionObj = hasSections ? this.text.sections.find(s => s.id === this.currentSection) : null;
@@ -76,98 +154,132 @@ export const InterlinearView = {
     const prevSection = hasSections && currentSectionIdx > 0 ? this.text.sections[currentSectionIdx - 1] : null;
     const nextSection = hasSections && currentSectionIdx < this.text.sections.length - 1 ? this.text.sections[currentSectionIdx + 1] : null;
 
+    const allTransEditions = this.text.sourceEditions.filter(e => e.type === "translation");
+
     containerEl.innerHTML = `
       <!-- Studio Toolbar -->
       <div class="studio-toolbar">
         <div class="studio-title-block">
-          <a href="#/texts/${this.text.id}" class="back-btn">
+          <a href="#/texts/${encodeURIComponent(this.text.id)}" class="back-btn">
             &larr; Overview
           </a>
           <div>
-            <div class="studio-work-title">${this.text.title} <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: normal;">(${this.text.originalTitle})</span></div>
-            <div class="studio-work-author">${authorName} • Interlinear Stacked View</div>
+            <div class="studio-work-title">${escapeHtml(this.text.title)} <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: normal;">(${escapeHtml(this.text.originalTitle)})</span></div>
+            <div class="studio-work-author">${escapeHtml(authorName)} • Interlinear Stacked View</div>
           </div>
         </div>
 
         <div class="studio-controls-group">
-          <!-- View Switcher -->
-          <div class="toggle-group">
+          <div class="toggle-group" role="group" aria-label="Studio View Mode">
             <button class="toggle-btn" id="btn-view-parallel-switch" title="Side-by-side parallel columns">
               <span>⫼</span> Parallel
             </button>
             <button class="toggle-btn active" id="btn-view-interlinear-switch" title="Line-by-line stacked view">
               <span>☰</span> Interlinear
             </button>
+            <a href="${buildStudioHash(this.text.id, { mode: "book", section: this.currentSection, editions: this.activeEditions })}" class="toggle-btn" title="Continuous book-page reading feel preview">
+              <span>📖</span> Page Feel
+            </a>
           </div>
 
-          <!-- Diff Toggle -->
-          <button class="btn btn-secondary btn-sm ${this.diffMode ? 'active' : ''}" id="btn-toggle-interlinear-diff">
-            <span>✨</span> Diff: <strong>${this.diffMode ? 'ON' : 'OFF'}</strong>
+          <button class="btn btn-secondary btn-sm ${this.diffMode ? "active" : ""}" id="btn-toggle-interlinear-diff" title="Highlight lexical variance across active translators">
+            <span>✨</span> Diff: <strong>${this.diffMode ? "ON" : "OFF"}</strong>
+          </button>
+
+          ${this.diffMode ? `
+            <select id="select-interlinear-baseline" class="arena-select" title="Choose diff comparison mode" style="font-size: 0.78rem; padding: 0.3rem 0.5rem;">
+              <option value="" ${!this.baselineEdition ? "selected" : ""}>Compare Active Translators</option>
+              ${this.text.segments?.some(s => s.literal) ? `<option value="literal" ${this.baselineEdition === "literal" ? "selected" : ""}>Baseline: Literal Gloss</option>` : ""}
+              ${this.activeEditions.map(id => {
+                const ed = this.text.sourceEditions.find(e => e.id === id);
+                return `<option value="${escapeAttr(id)}" ${this.baselineEdition === id ? "selected" : ""}>Baseline: ${escapeHtml(ed?.name || id)}</option>`;
+              }).join("")}
+            </select>
+          ` : ""}
+
+          ${hasMeter ? `
+            <button class="btn btn-secondary btn-sm ${this.showScansion ? "active" : ""}" id="btn-toggle-interlinear-scansion" title="Show metrical scansion or reference schema">
+              <span>⚡</span> Meter: <strong>${this.showScansion ? "ON" : "OFF"}</strong>
+            </button>
+          ` : ""}
+
+          <button class="btn btn-secondary btn-sm ${this.showLiteral ? "active" : ""}" id="btn-toggle-interlinear-literal" title="Toggle literal English gloss">
+            <span>📖</span> Gloss: <strong>${this.showLiteral ? "ON" : "OFF"}</strong>
+          </button>
+
+          <button class="btn btn-ghost btn-sm" id="btn-interlinear-sort-year" title="Order active translators chronologically">
+            ⏳ By Year
+          </button>
+
+          <a href="#/matchmaker/${encodeURIComponent(this.text.id)}" class="btn btn-ghost btn-sm hide-mobile" title="60-second blind quiz to pick your translation">
+            🎯 Matchmaker
+          </a>
+
+          <button type="button" class="btn btn-ghost btn-sm hide-mobile" id="btn-interlinear-share-card" title="Create shareable comparison card">
+            🃏 Share
           </button>
         </div>
       </div>
 
-      <!-- Passage Navigator Bar (only when sections exist) -->
+      <!-- Passage Navigator Bar -->
       ${hasSections ? `
       <div class="passage-nav-bar">
         <span class="passage-nav-label">📜 Passage:</span>
-        <button class="passage-nav-arrow ${!prevSection ? 'disabled' : ''}" id="btn-passage-prev" ${!prevSection ? 'disabled' : ''}>‹</button>
+        <button class="passage-nav-arrow ${!prevSection ? "disabled" : ""}" id="btn-passage-prev" ${!prevSection ? "disabled" : ""}>‹</button>
         <div class="passage-nav-dropdown-wrap">
           <button class="passage-nav-current" id="btn-passage-select">
-            <span class="passage-nav-current-title">${currentSectionObj ? currentSectionObj.title : 'Select Passage'}</span>
+            <span class="passage-nav-current-title">${escapeHtml(currentSectionObj ? currentSectionObj.title : "Select Passage")}</span>
             <span class="passage-nav-caret">▼</span>
           </button>
           <div class="passage-nav-menu" id="passage-nav-menu">
             ${this.text.sections.map((sec, i) => `
-              <button class="passage-nav-menu-item ${sec.id === this.currentSection ? 'active' : ''}" data-section-id="${sec.id}">
+              <button class="passage-nav-menu-item ${sec.id === this.currentSection ? "active" : ""}" data-section-id="${escapeAttr(sec.id)}">
                 <span class="passage-nav-menu-num">${i + 1}</span>
-                <span class="passage-nav-menu-title">${sec.title}</span>
-                ${sec.id === this.currentSection ? '<span class="passage-nav-menu-check">✓</span>' : ''}
+                <span class="passage-nav-menu-title">${escapeHtml(sec.title)}</span>
+                ${sec.id === this.currentSection ? '<span class="passage-nav-menu-check">✓</span>' : ""}
               </button>
-            `).join('')}
+            `).join("")}
           </div>
         </div>
-        <button class="passage-nav-arrow ${!nextSection ? 'disabled' : ''}" id="btn-passage-next" ${!nextSection ? 'disabled' : ''}>›</button>
+        <button class="passage-nav-arrow ${!nextSection ? "disabled" : ""}" id="btn-passage-next" ${!nextSection ? "disabled" : ""}>›</button>
         <span class="passage-nav-count">${currentSectionIdx + 1} / ${this.text.sections.length}</span>
       </div>
-      ` : ''}
+      ` : ""}
 
-      <!-- Editions Selector Bar: Active Columns + Add Dropdown -->
+      <!-- Editions Selector Bar -->
       <div class="editions-selector-bar">
         <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">
-          Active Translators:
+          Active Translators (${this.activeEditions.length}):
         </span>
-        
-        <!-- Active Translator Chips -->
+
         ${this.activeEditions.map(edId => {
           const ed = this.text.sourceEditions.find(e => e.id === edId);
-          if (!ed) return '';
+          if (!ed) return "";
           return `
-            <button class="edition-toggle-chip active" data-trans-id="${ed.id}" title="Click to remove translator">
-              <span>✒️ ${ed.name}</span>
-              ${this.activeEditions.length > 1 ? '<span style="font-size: 0.7rem; opacity: 0.7; margin-left: 2px;">✕</span>' : ''}
+            <button class="edition-toggle-chip active" data-trans-id="${escapeAttr(ed.id)}" title="Click to hide translator">
+              <span>✒️ ${escapeHtml(ed.name)}</span>
+              ${this.activeEditions.length > 1 ? '<span style="font-size: 0.7rem; opacity: 0.7; margin-left: 2px;">✕</span>' : ""}
             </button>
           `;
         }).join("")}
 
-        <!-- Add Translator Dropdown Button -->
         <div class="add-edition-dropdown">
           <button class="btn-add-edition" id="btn-toggle-add-trans-menu" title="Add another translation">
-            <span>➕ Add Translation</span>
+            <span>➕ Add Translation (${allTransEditions.length - this.activeEditions.length} more)</span>
             <span style="font-size: 0.65rem; opacity: 0.8;">▼</span>
           </button>
 
           <div class="add-edition-menu" id="add-trans-menu">
-            <div class="add-edition-menu-header">Select Translator to Compare</div>
-            ${this.text.sourceEditions.filter(e => e.type === "translation").map(ed => {
+            <div class="add-edition-menu-header">Select Translators to Compare</div>
+            ${allTransEditions.map(ed => {
               const isActive = this.activeEditions.includes(ed.id);
               return `
-                <button class="edition-menu-item ${isActive ? 'active' : ''}" data-toggle-trans="${ed.id}">
+                <button class="edition-menu-item ${isActive ? "active" : ""}" data-toggle-trans="${escapeAttr(ed.id)}">
                   <div class="edition-menu-item-info">
-                    <span class="edition-menu-item-name">✒️ ${ed.name}</span>
-                    <span class="edition-menu-item-meta">${ed.year || ''} ${ed.format ? '• ' + ed.format : ''} ${ed.highlights ? '• ' + ed.highlights : ''}</span>
+                    <span class="edition-menu-item-name">✒️ ${escapeHtml(ed.name)}</span>
+                    <span class="edition-menu-item-meta">${escapeHtml([ed.year, ed.format, ed.highlights].filter(Boolean).join(" • "))}</span>
                   </div>
-                  <span class="edition-menu-item-check">${isActive ? '✓' : '+'}</span>
+                  <span class="edition-menu-item-check">${isActive ? "✓" : "+"}</span>
                 </button>
               `;
             }).join("")}
@@ -179,72 +291,82 @@ export const InterlinearView = {
       <div class="interlinear-list">
         ${visibleSegments.map(seg => {
           const isBookmarked = StorageService.isBookmarked(this.text.id, seg.ref);
-          const transTexts = Object.values(seg.translations || {});
+          const transMap = seg.translations || {};
+          const scansionObj = this.showScansion ? ScansionService.renderSegmentScansion(seg, this.text) : null;
+          const sourceHtml = renderSourceWithLexicon(seg.source, seg.vocab);
 
           return `
-            <div class="interlinear-card" data-seg-ref="${seg.ref}">
+            <div class="interlinear-card" data-seg-ref="${escapeAttr(seg.ref)}">
               <div class="interlinear-card-header">
                 <div class="interlinear-ref">
-                  📍 Line ${seg.lineNum} (${seg.ref})
+                  📍 Line ${escapeHtml(seg.lineNum)} (${escapeHtml(seg.ref)})
                 </div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
-                  <button class="btn btn-ghost btn-sm btn-bookmark" data-ref="${seg.ref}" title="Bookmark this verse">
-                    ${isBookmarked ? '⭐ Saved' : '☆ Bookmark'}
+                  <button class="btn btn-ghost btn-sm btn-bookmark" data-ref="${escapeAttr(seg.ref)}" title="Bookmark this verse">
+                    ${isBookmarked ? "⭐ Saved" : "☆ Bookmark"}
                   </button>
-                  <button class="btn btn-primary btn-sm btn-open-notes" data-ref="${seg.ref}">
-                    <span>📜 Commentary & Notes</span>
+                  <button class="btn btn-primary btn-sm btn-open-notes" data-ref="${escapeAttr(seg.ref)}">
+                    <span>📜 Commentary &amp; Notes</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Source Greek/Latin Box -->
               <div class="interlinear-source-block">
                 ${seg.variants && seg.variants.length > 0 ? `
-                  <div style="margin-bottom: 0.4rem; display: flex; gap: 0.5rem; align-items: center;">
+                  <div style="margin-bottom: 0.4rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
                     <span class="pill pill-gold" style="font-size: 0.7rem;">🏛️ Apparatus Criticus:</span>
                     <span style="font-size: 0.8rem; color: var(--text-secondary);">
-                      <strong>${seg.variants[0].reading}</strong> (${seg.variants[0].source}) — <em>${seg.variants[0].meaning}</em>
+                      <strong>${escapeHtml(seg.variants[0].reading)}</strong> (${escapeHtml(seg.variants[0].source)}) — <em>${escapeHtml(seg.variants[0].meaning)}</em>
                     </span>
                   </div>
-                ` : ''}
-                ${(seg.scansion || seg.meter || this.text.format.includes("Verse")) ? `
-                  <div class="inline-scansion-line" style="margin-bottom: 0.35rem; font-family: var(--font-mono, monospace); font-size: 0.95rem; color: var(--accent-primary); letter-spacing: 0.08em;">
-                    ⚡ ${seg.scansion || "– ⏑ ⏑ | – ⏑ ⏑ | – ‖ ⏑ ⏑ | – ⏑ ⏑ | – ⏑ ⏑ | – –"}
+                ` : ""}
+                ${scansionObj ? `
+                  <div class="inline-scansion-line" title="${escapeAttr(scansionObj.label)}">
+                    ⚡ ${scansionObj.html}
                   </div>
-                ` : ''}
-                <div class="interlinear-source-text font-cardo">
-                  ${seg.source.replace(/\s*\/\s*/g, '<br/>')}
+                ` : ""}
+                <div class="interlinear-source-text" lang="${langMeta.bcp47}" dir="${langMeta.dir}">
+                  ${sourceHtml}
                 </div>
-                ${seg.literal ? `
+                ${this.showLiteral && seg.literal ? `
                   <div class="literal-gloss">
-                    <strong>Literal Gloss:</strong> ${seg.literal.replace(/\s*\/\s*/g, '<br/>')}
+                    <strong>Literal Gloss:</strong> ${formatPoeticLines(seg.literal)}
                   </div>
-                ` : ''}
+                ` : ""}
               </div>
 
-
-              <!-- Stacked Translations -->
               <div class="interlinear-translations-grid">
                 ${this.activeEditions.map(edId => {
                   const ed = this.text.sourceEditions.find(e => e.id === edId);
-                  if (!ed) return '';
+                  if (!ed) return "";
 
-                  const transMap = seg.translations || {};
-                  const rawLine = transMap[edId] 
-                    ? transMap[edId].replace(/\s*\/\s*/g, '<br/>')
-                    : `<span style="color: var(--text-muted); font-style: italic;">[Line not aligned in this edition]</span>`;
-                  
-                  let formattedLine = this.diffMode && transMap[edId] 
-                    ? DiffService.highlightVariance(transMap[edId].replace(/\s*\/\s*/g, ' \n '), transTexts).replace(/\n/g, '<br/>')
-                    : rawLine;
+                  const rawText = transMap[edId];
+                  let formattedLine;
+                  if (!rawText) {
+                    formattedLine = `<span style="color: var(--text-muted); font-style: italic;">[Line not aligned in this edition]</span>`;
+                  } else if (this.diffMode) {
+                    const otherActiveTexts = this.activeEditions
+                      .filter(otherId => otherId !== edId)
+                      .map(otherId => transMap[otherId])
+                      .filter(Boolean);
+
+                    const baselineText = this.baselineEdition === "literal"
+                      ? (seg.literal || "")
+                      : (this.baselineEdition && this.baselineEdition !== edId ? (transMap[this.baselineEdition] || "") : null);
+
+                    const newlineReady = rawText.replace(/\s*\/\s*/g, "\n");
+                    formattedLine = DiffService.highlightVariance(newlineReady, otherActiveTexts, { baselineText }).replace(/\n/g, "<br/>");
+                  } else {
+                    formattedLine = formatPoeticLines(rawText);
+                  }
 
                   return `
                     <div class="interlinear-trans-item">
                       <div class="interlinear-trans-header">
                         <span class="interlinear-trans-author">
-                          ✒️ ${ed.name || edId} (${ed.year || ''})
+                          ✒️ ${escapeHtml(ed.name || edId)} ${ed.year ? "(" + escapeHtml(ed.year) + ")" : ""}
                         </span>
-                        ${ed.meter ? `<span class="pill pill-verse" style="font-size: 0.65rem;">${ed.meter}</span>` : ''}
+                        ${ed.meter ? `<span class="pill pill-verse" style="font-size: 0.65rem;">${escapeHtml(ed.meter)}</span>` : ""}
                       </div>
                       <div class="interlinear-trans-text">
                         ${formattedLine}
@@ -259,11 +381,24 @@ export const InterlinearView = {
       </div>
     `;
 
+    this._syncUrl();
     this.attachEventListeners(containerEl);
+
+    if (scrollToSelected && this.selectedSegmentRef) {
+      setTimeout(() => {
+        const targetCard = containerEl.querySelector(`[data-seg-ref="${CSS.escape(this.selectedSegmentRef)}"]`);
+        if (targetCard) {
+          targetCard.scrollIntoView({ behavior: "smooth", block: "center" });
+          CommentaryDrawer.open(this.text, this.selectedSegmentRef, {
+            onNavigateSegment: (nextRef) => this.navigateToSegment(containerEl, nextRef)
+          });
+        }
+      }, 80);
+    }
   },
 
   attachEventListeners(containerEl) {
-    // ── Passage Navigator ──────────────────────────────────────────────────
+    // Passage Navigator
     const hasSections = this.text.sections && this.text.sections.length > 1;
     if (hasSections) {
       const prevBtn = containerEl.querySelector("#btn-passage-prev");
@@ -291,7 +426,7 @@ export const InterlinearView = {
         if (!navMenu || !selectBtn) return;
         const rect = selectBtn.getBoundingClientRect();
         navMenu.style.top = `${rect.bottom + 6}px`;
-        navMenu.style.left = `${rect.left}px`;
+        navMenu.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, rect.left))}px`;
         navMenu.style.width = `${Math.max(320, rect.width)}px`;
       };
 
@@ -311,28 +446,61 @@ export const InterlinearView = {
       });
 
       const closeNavMenu = (evt) => {
-        if (navMenu && !navMenu.contains(evt.target) && evt.target !== selectBtn) {
+        if (navMenu && !navMenu.contains(evt.target) && !selectBtn?.contains(evt.target)) {
           navMenu.classList.remove("open");
           selectBtn?.classList.remove("open");
-          document.removeEventListener("click", closeNavMenu);
         }
       };
       document.addEventListener("click", closeNavMenu);
+      this._cleanupFns.push(() => document.removeEventListener("click", closeNavMenu));
     }
 
-    // Switch to parallel view
+    // Switch to Parallel View preserving section, segment, and active editions
     containerEl.querySelector("#btn-view-parallel-switch")?.addEventListener("click", () => {
-      window.location.hash = `#/compare/${this.text.id}`;
+      const sourceEd = this.text.sourceEditions.find(e => e.type === "source")?.id;
+      const eds = sourceEd ? [sourceEd, ...this.activeEditions] : this.activeEditions;
+      window.location.hash = buildStudioHash(this.text.id, {
+        mode: "parallel",
+        section: this.currentSection,
+        segment: this.selectedSegmentRef,
+        editions: eds,
+        baseline: this.baselineEdition
+      });
     });
 
-    // Toggle diff
     containerEl.querySelector("#btn-toggle-interlinear-diff")?.addEventListener("click", () => {
       this.diffMode = !this.diffMode;
       StorageService.updateSetting("diffHighlight", this.diffMode);
       this.render(containerEl);
     });
 
-    // Remove active translator chip
+    containerEl.querySelector("#select-interlinear-baseline")?.addEventListener("change", (e) => {
+      this.baselineEdition = e.target.value;
+      this.render(containerEl);
+    });
+
+    containerEl.querySelector("#btn-toggle-interlinear-scansion")?.addEventListener("click", () => {
+      this.showScansion = !this.showScansion;
+      this.render(containerEl);
+    });
+
+    containerEl.querySelector("#btn-toggle-interlinear-literal")?.addEventListener("click", () => {
+      this.showLiteral = !this.showLiteral;
+      StorageService.updateSetting("showLiteralGloss", this.showLiteral);
+      this.render(containerEl);
+    });
+
+    containerEl.querySelector("#btn-interlinear-sort-year")?.addEventListener("click", () => {
+      this.activeEditions = sortEditionsChronologically(this.activeEditions, this.text.sourceEditions);
+      showToast("Ordered translators chronologically", "info");
+      this.render(containerEl);
+    });
+
+    containerEl.querySelector("#btn-interlinear-share-card")?.addEventListener("click", () => {
+      const seg = this.text.segments.find(s => s.ref === this.selectedSegmentRef) || this.text.segments[0];
+      ShareCardModal.open(this.text, seg, this.activeEditions);
+    });
+
     containerEl.querySelectorAll("[data-trans-id]").forEach(chip => {
       chip.addEventListener("click", () => {
         const id = chip.dataset.transId;
@@ -343,7 +511,6 @@ export const InterlinearView = {
       });
     });
 
-    // Toggle Add Translator Dropdown Menu
     const addTransBtn = containerEl.querySelector("#btn-toggle-add-trans-menu");
     const addTransMenu = containerEl.querySelector("#add-trans-menu");
     if (addTransBtn && addTransMenu) {
@@ -351,16 +518,15 @@ export const InterlinearView = {
         e.stopPropagation();
         addTransMenu.classList.toggle("open");
       });
-
       const closeMenu = (evt) => {
-        if (!addTransMenu.contains(evt.target) && evt.target !== addTransBtn) {
+        if (!addTransMenu.contains(evt.target) && !addTransBtn.contains(evt.target)) {
           addTransMenu.classList.remove("open");
         }
       };
       document.addEventListener("click", closeMenu);
+      this._cleanupFns.push(() => document.removeEventListener("click", closeMenu));
     }
 
-    // Toggle Translator from Dropdown
     containerEl.querySelectorAll("[data-toggle-trans]").forEach(item => {
       item.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -376,15 +542,12 @@ export const InterlinearView = {
       });
     });
 
-    // Commentary buttons
     containerEl.querySelectorAll(".btn-open-notes").forEach(btn => {
       btn.addEventListener("click", () => {
-        const ref = btn.dataset.ref;
-        CommentaryDrawer.open(this.text, ref);
+        this.navigateToSegment(containerEl, btn.dataset.ref);
       });
     });
 
-    // Bookmark buttons
     containerEl.querySelectorAll(".btn-bookmark").forEach(btn => {
       btn.addEventListener("click", () => {
         const ref = btn.dataset.ref;
@@ -393,8 +556,11 @@ export const InterlinearView = {
           textTitle: this.text.title,
           segmentRef: ref
         });
-        btn.innerHTML = bookmarked ? '⭐ Saved' : '☆ Bookmark';
+        btn.textContent = bookmarked ? "⭐ Saved" : "☆ Bookmark";
+        showToast(bookmarked ? `Bookmarked ${this.text.title} (${ref})` : "Removed bookmark", "success");
       });
     });
+
+    attachLexiconPopovers(containerEl);
   }
 };

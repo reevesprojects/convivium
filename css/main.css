@@ -3,22 +3,26 @@
    Themes: Parchment (Default), Scholar Dark, Athenian Obsidian, Modern Light
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@400;600;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Google Fonts are loaded via <link> in index.html for non-blocking preconnect */
 
 :root {
   /* Common Brand Colors */
   --color-gold: #c59b27;
+  --accent-gold: #c59b27;
   --color-gold-hover: #dfaf33;
   --color-terracotta: #b84a39;
   --color-lapis: #1f5f8b;
   --color-olive: #4a6b47;
   --color-amethyst: #6c4b7c;
+  --accent-danger: #c62828;
 
   /* Typography Scale */
   --font-serif-cormorant: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-serif-garamond: 'EB Garamond', Georgia, serif;
   --font-serif-cardo: 'Cardo', 'Palatino Linotype', serif;
+  --font-hebrew: 'Noto Serif Hebrew', 'SBL Hebrew', 'Ezra SIL', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-body: var(--font-sans);
   --font-title: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
 
@@ -38,6 +42,7 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 14px;
+  --radius-xl: 18px;
   --radius-pill: 9999px;
 
   --transition-fast: 0.15s ease;
@@ -458,5 +463,30 @@ input, select, textarea {
 @media (max-width: 768px) {
   .hide-mobile {
     display: none !important;
+  }
+}
+
+/* Accessibility & Script Typography */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+[dir="rtl"],
+[lang="he"] {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-hebrew);
+}
+
+[lang="grc"] {
+  font-family: var(--font-serif-cardo);
+}
+
+/* Docked Commentary Drawer Layout on Wide Desktop */
+@media (min-width: 1440px) {
+  body.drawer-docked .main-content.fluid {
+    padding-right: calc(520px + var(--space-lg));
+    transition: padding-right var(--transition-normal);
   }
 }
