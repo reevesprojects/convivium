@@ -1,0 +1,16 @@
+# Dependencies & Build Outputs
+web/node_modules/
+web/dist/
+web/.astro/
+pipeline/.venv/
+pipeline/.pytest_cache/
+**/__pycache__/
+*.pyc
+
+# SQLite WAL sidecar files
+data/*.db-wal
+data/*.db-shm
+
+# Environment secrets
+.env
+.env.*
