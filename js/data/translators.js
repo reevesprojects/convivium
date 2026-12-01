@@ -2,7 +2,7 @@
 // Merges rich hand-curated scholarly biographies with dynamically generated profiles 
 // for every translator and critical edition across all 86 corpus texts.
 
-import { TEXTS } from "./texts.js";
+import { CATALOG_MANIFEST } from "./catalogManifest.js";
 
 // 1. Hand-Curated Detailed Biographies & Translation Philosophies
 export const CURATED_TRANSLATORS = [
@@ -407,7 +407,7 @@ export const CURATED_TRANSLATORS = [
 // 2. Helper to clean raw edition names into clean human-readable translator names
 function cleanTranslatorName(rawName) {
   if (!rawName) return "Unknown Translator";
-  let clean = rawName.replace(/\s*\([0-9\/\s\-–a-zA-Z\.\,\'\&\;\:\!]+\)/g, "").trim();
+  let clean = rawName.replace(/\s*\([^)]*\)/g, "").trim();
   if (!clean) clean = rawName.trim();
   return clean;
 }
@@ -434,8 +434,8 @@ export function buildDynamicTranslatorsList() {
     });
   });
 
-  // Scan all texts across the entire corpus
-  TEXTS.forEach(text => {
+  // Scan all texts across the entire corpus manifest
+  CATALOG_MANIFEST.forEach(text => {
     if (!text.sourceEditions) return;
 
     text.sourceEditions.forEach(ed => {

@@ -18,9 +18,11 @@ export const KNOWN_TRANSLATION_ISBNS = {
   "verity_ody": "978-0198788447",
   "verity": "978-0198788447",
   "mandelbaum_ody": "978-0553213997",
+  "lattimore_ody": "978-0061244186",
   "merrill_ody": "978-0472112548",
   "merrill": "978-0472112548",
   "shewring_ody": "978-0199536788",
+  "lattimore_ody": "978-0061244186",
 
   // Homer - Iliad
   "wilson_iliad": "978-1324001805",

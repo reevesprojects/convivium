@@ -59,7 +59,7 @@ export const GREEK_TEXTS = [
         "meter": "Accentual Six-Beat Verse",
         "format": "Verse",
         "highlights": "Syntactic fidelity to Greek order",
-        "isbn": "978-0226470498"
+        "isbn": "978-0061244186"
       },
       {
         "id": "pope",
