@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ParallelStudio from "../../components/ParallelStudio.svelte";
+import { getSectionAlignedData } from "../../db/queries";
+
+const { slug } = Astro.params;
+const sectionSlug = Astro.url.searchParams.get("section") || undefined;
+const modeParam = Astro.url.searchParams.get("mode") || "parallel";
+const initialMode = (modeParam === "book" || modeParam === "interlinear" ? modeParam : "parallel") as "parallel" | "interlinear" | "book";
+const editionsParam = (Astro.url.searchParams.get("editions") || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+const data = slug ? await getSectionAlignedData(slug, sectionSlug) : null;
+if (!data) {
+  return Astro.redirect("/");
+}
+---
+
+<BaseLayout
+  title={`Compare ${data.work.title} Translations`}
+  description={`Side-by-side aligned comparison of ${data.work.title} (${data.work.originalTitle}) across ${data.editions.length} editions.`}
+  fluid={true}
+  activeNav="library"
+>
+  <ParallelStudio client:load data={data} initialMode={initialMode} initialEditions={editionsParam} />
+</BaseLayout>

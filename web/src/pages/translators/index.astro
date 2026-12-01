@@ -1,0 +1,35 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAllTranslators } from "../../db/queries";
+
+const allTranslators = await getAllTranslators();
+const page = Math.max(1, parseInt(Astro.url.searchParams.get("page") || "1", 10));
+const perPage = 48;
+const totalPages = Math.max(1, Math.ceil(allTranslators.length / perPage));
+const slice = allTranslators.slice((page - 1) * perPage, page * perPage);
+---
+
+<BaseLayout title="Translators Directory" activeNav="translators">
+  <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; margin-bottom:1.25rem;">
+    <h1 style="font-family:var(--font-title); font-size:2rem;">✒️ Translators ({allTranslators.length.toLocaleString()})</h1>
+    <span style="font-size:0.85rem; color:var(--text-muted);">Page {page} of {totalPages}</span>
+  </div>
+
+  <div class="grid-cards">
+    {slice.map((t) => (
+      <a href={`/translators/${t.slug}`} class="card" style="display:flex; flex-direction:column; gap:0.45rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.4rem;">
+          <strong style="font-family:var(--font-title); font-size:1.05rem;">✒️ {t.name}</strong>
+          <span class="pill pill-gold">{t.century}</span>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted);">{t.dates} • {t.nationality}</div>
+        <p style="font-size:0.84rem; color:var(--text-secondary); flex:1;">{t.approach.slice(0, 130)}…</p>
+      </a>
+    ))}
+  </div>
+
+  <div style="display:flex; justify-content:center; gap:0.75rem; margin-top:2rem;">
+    {page > 1 && <a href={`/translators?page=${page - 1}`} class="btn btn-secondary btn-sm">‹ Previous</a>}
+    {page < totalPages && <a href={`/translators?page=${page + 1}`} class="btn btn-secondary btn-sm">Next ›</a>}
+  </div>
+</BaseLayout>

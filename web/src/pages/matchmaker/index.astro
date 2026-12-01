@@ -1,0 +1,27 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAllWorksSummary } from "../../db/queries";
+
+const works = (await getAllWorksSummary()).filter((w) => w.translationCount >= 3);
+---
+
+<BaseLayout title="Find My Translation — 60-Second Blind Matchmaker" activeNav="matchmaker">
+  <div style="max-width:960px; margin:0 auto;">
+    <h1 style="font-family:var(--font-title); font-size:2rem; margin-bottom:0.35rem;">🎯 Find My Translation</h1>
+    <p style="color:var(--text-secondary); margin-bottom:1.5rem;">
+      Pick any work below to take a 60-second blind taste test across 4–5 passages and discover your ideal translator.
+    </p>
+    <div class="grid-cards">
+      {works.map((w) => (
+        <a href={`/matchmaker/${w.slug}`} class="card" style="display:flex; flex-direction:column; gap:0.45rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-family:var(--font-title); font-size:1.1rem;">{w.title}</strong>
+            <span class="pill pill-gold">{w.translationCount} Editions</span>
+          </div>
+          <div style="font-family:var(--font-serif); font-style:italic; color:var(--text-secondary);">{w.originalTitle} — {w.authorName}</div>
+          <span style="font-size:0.82rem; color:var(--accent-primary); font-weight:600; margin-top:auto;">Start 60-Second Quiz &raquo;</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

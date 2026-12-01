@@ -1,0 +1,86 @@
+---
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+  description?: string;
+  fluid?: boolean;
+  activeNav?: string;
+}
+
+const {
+  title,
+  description = "Compare 86 classical and world literature masterpieces across historical and modern translations side-by-side.",
+  fluid = false,
+  activeNav = ""
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="parchment">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} — Convivium</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={`${title} — Convivium`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏛️</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cardo:ital,wght@0,400;0,700;1,400&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Serif+Hebrew:wght@400;700&display=swap" />
+    <script is:inline>
+      const savedTheme = localStorage.getItem("convivium2_theme");
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/" class="brand">
+        <span>🏛️ CONVIVIUM</span>
+        <span class="brand-badge">v2</span>
+      </a>
+      <nav aria-label="Main Navigation">
+        <ul class="nav-list">
+          <li><a href="/" class={`nav-item ${activeNav === "library" ? "active" : ""}`}>📚 Library</a></li>
+          <li><a href="/authors" class={`nav-item ${activeNav === "authors" ? "active" : ""}`}>🏛️ Authors</a></li>
+          <li><a href="/translators" class={`nav-item ${activeNav === "translators" ? "active" : ""}`}>✒️ Translators</a></li>
+          <li><a href="/matchmaker" class={`nav-item ${activeNav === "matchmaker" ? "active" : ""}`}>🎯 Matchmaker</a></li>
+          <li><a href="/arena" class={`nav-item ${activeNav === "arena" ? "active" : ""}`}>⚔️ Arena</a></li>
+          <li><a href="/reading-list" class={`nav-item ${activeNav === "reading-list" ? "active" : ""}`}>📖 My List</a></li>
+        </ul>
+      </nav>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <button id="theme-toggle-btn" class="btn btn-secondary btn-sm" title="Toggle Parchment / Scholar Dark">🌙 Theme</button>
+      </div>
+    </header>
+
+    <main class={`page-shell ${fluid ? "fluid" : ""}`} data-pagefind-body>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div style="max-width:1320px; margin:0 auto; display:flex; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+        <div>
+          <strong style="font-family:var(--font-title); color:var(--text-primary);">CONVIVIUM 2.0</strong> — Astro 5 + Svelte 5 + Drizzle SQLite + Automated Pivot Alignment
+        </div>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+          <a href="/">Library</a>
+          <a href="/matchmaker">Find My Translation</a>
+          <a href="/arena">Global Arena</a>
+          <a href="/reading-list">My Reading List</a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      document.getElementById("theme-toggle-btn")?.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") || "parchment";
+        const next = cur === "parchment" ? "scholar-dark" : "parchment";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("convivium2_theme", next);
+      });
+    </script>
+  </body>
+</html>

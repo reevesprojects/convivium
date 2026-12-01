@@ -1,0 +1,36 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAuthorDetail } from "../../db/queries";
+
+const { slug } = Astro.params;
+const author = slug ? await getAuthorDetail(slug) : null;
+if (!author) return Astro.redirect("/authors");
+---
+
+<BaseLayout title={`${author.name} — Translations & Works`} activeNav="authors">
+  <div style="max-width:900px; margin:0 auto;">
+    <a href="/authors" class="btn btn-ghost btn-sm" style="margin-bottom:1rem;">&larr; All Authors</a>
+    <div class="card" style="padding:1.75rem;">
+      <h1 style="font-family:var(--font-title); font-size:2.1rem;">{author.icon} {author.name}</h1>
+      <div style="font-family:var(--font-serif); font-size:1.25rem; font-style:italic; color:var(--text-secondary); margin-bottom:1rem;">
+        {author.originalName} • {author.era} • {author.language}
+      </div>
+      <p style="color:var(--text-secondary); margin-bottom:1.5rem;">{author.bio}</p>
+      <h2 style="font-family:var(--font-title); font-size:1.25rem; margin-bottom:0.75rem;">Works in Convivium ({author.works.length})</h2>
+      <div style="display:flex; flex-direction:column; gap:0.65rem;">
+        {author.works.map((w) => (
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.85rem 1rem; background:var(--bg-secondary); border-radius:var(--radius-sm); flex-wrap:wrap; gap:0.5rem;">
+            <div>
+              <strong style="font-family:var(--font-title);">{w.title}</strong> ({w.originalTitle})
+              <div style="font-size:0.8rem; color:var(--text-muted);">{w.dateDisplay} • {w.format}</div>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <a href={`/works/${w.slug}`} class="btn btn-secondary btn-sm">Buyer's Guide</a>
+              <a href={`/compare/${w.slug}`} class="btn btn-primary btn-sm">Studio &raquo;</a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

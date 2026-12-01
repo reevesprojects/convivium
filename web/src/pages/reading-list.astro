@@ -1,0 +1,8 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ReadingListApp from "../components/ReadingListApp.svelte";
+---
+
+<BaseLayout title="My Reading List & Taste Profile" activeNav="reading-list">
+  <ReadingListApp client:load />
+</BaseLayout>

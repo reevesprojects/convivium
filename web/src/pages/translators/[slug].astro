@@ -1,0 +1,39 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getTranslatorDetail } from "../../db/queries";
+
+const { slug } = Astro.params;
+const detail = slug ? await getTranslatorDetail(slug) : null;
+if (!detail) return Astro.redirect("/translators");
+
+const { translator, editions } = detail;
+---
+
+<BaseLayout title={`${translator.name} — Translator Profile`} activeNav="translators">
+  <div style="max-width:900px; margin:0 auto;">
+    <a href="/translators" class="btn btn-ghost btn-sm" style="margin-bottom:1rem;">&larr; All Translators</a>
+    <div class="card" style="padding:1.75rem;">
+      <h1 style="font-family:var(--font-title); font-size:2.1rem;">✒️ {translator.name}</h1>
+      <div style="color:var(--text-muted); margin-bottom:1rem;">{translator.dates} • {translator.nationality} • {translator.century}</div>
+      <div style="background:var(--accent-surface); padding:1rem; border-radius:var(--radius-sm); margin-bottom:1.25rem; font-style:italic;">
+        "{translator.approach}"
+      </div>
+      <p style="color:var(--text-secondary); margin-bottom:1.5rem;">{translator.bio}</p>
+
+      <h2 style="font-family:var(--font-title); font-size:1.25rem; margin-bottom:0.75rem;">Translations in Convivium ({editions.length})</h2>
+      <div style="display:flex; flex-direction:column; gap:0.55rem;">
+        {editions.map(({ edition, work }) => (
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:var(--bg-secondary); border-radius:var(--radius-sm); flex-wrap:wrap; gap:0.5rem;">
+            <div>
+              <strong style="font-family:var(--font-title);">{work.title}</strong> — {edition.name}
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <a href={`/compare/${work.slug}?mode=book&editions=${encodeURIComponent(edition.id)}`} class="btn btn-secondary btn-sm">📖 Preview</a>
+              <a href={`/compare/${work.slug}`} class="btn btn-primary btn-sm">Studio &raquo;</a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

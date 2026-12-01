@@ -1,0 +1,116 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getWorkDetail } from "../../db/queries";
+
+const { slug } = Astro.params;
+const detail = slug ? await getWorkDetail(slug) : null;
+if (!detail) {
+  return Astro.redirect("/");
+}
+
+const { work, author, editions, sections, badges, cruxes } = detail;
+const transEds = editions.filter((e) => e.type === "translation");
+const topPair = transEds.length >= 2 ? `${transEds[0].editionKey}-vs-${transEds[1].editionKey}` : "";
+---
+
+<BaseLayout
+  title={`${work.title} — Best Translation Buyer's Guide & Comparison`}
+  description={`Compare ${transEds.length} translations of ${work.title} (${work.originalTitle}) by ${author?.name || work.authorId}. Style spectrum, famous cruxes, and blind taste test.`}
+  activeNav="library"
+>
+  <div style="max-width:1020px; margin:0 auto; display:flex; flex-direction:column; gap:1.5rem;">
+    <div><a href="/" class="btn btn-ghost btn-sm">&larr; Back to Library</a></div>
+
+    <section class="card" style="padding:1.75rem;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+          <h1 style="font-family:var(--font-title); font-size:2.1rem;">{work.title}</h1>
+          <div style="font-family:var(--font-serif); font-size:1.25rem; font-style:italic; color:var(--text-secondary);">
+            {work.originalTitle} — by <a href={`/authors/${work.authorId}`} style="color:var(--accent-primary); text-decoration:underline;">{author?.name || work.authorId}</a>
+          </div>
+        </div>
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <span class="pill pill-accent">{work.language}</span>
+          <span class="pill pill-gold">{work.dateDisplay}</span>
+          {work.hasFullText ? <span class="pill pill-green">Full Book Auto-Aligned</span> : null}
+        </div>
+      </div>
+
+      <p style="font-size:1.02rem; color:var(--text-secondary); margin-bottom:1.35rem;">{work.description}</p>
+
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+        {transEds.length >= 3 && (
+          <a href={`/matchmaker/${work.slug}`} class="btn btn-primary">🎯 Find My Translation (60s Quiz)</a>
+        )}
+        <a href={`/compare/${work.slug}?mode=book`} class="btn btn-secondary">📖 Book-Page Preview</a>
+        <a href={`/compare/${work.slug}`} class="btn btn-secondary">⚡ Parallel Studio ({sections.length} {sections.length === 1 ? "Section" : "Sections"})</a>
+        {topPair && (
+          <a href={`/compare/${work.slug}/${topPair}`} class="btn btn-secondary">⚔️ {transEds[0].name.split(" (")[0]} vs. {transEds[1].name.split(" (")[0]}</a>
+        )}
+      </div>
+    </section>
+
+    <!-- Famous Cruxes Showcase -->
+    {cruxes.length > 0 && (
+      <section class="card" style="background:var(--bg-secondary);">
+        <h2 style="font-family:var(--font-title); font-size:1.35rem; margin-bottom:0.75rem;">🔍 Famous Crux — {cruxes[0].title}</h2>
+        <div style="background:var(--accent-surface); border-left:3px solid var(--accent-primary); padding:0.75rem 1rem; border-radius:4px; margin-bottom:0.85rem;">
+          <div lang={work.bcp47} dir={work.dir} style="font-family:var(--font-cardo); font-size:1.2rem; font-weight:700; margin-bottom:0.25rem;">
+            {cruxes[0].sourceUnit.text}
+          </div>
+          <p style="font-size:0.88rem; color:var(--text-secondary);">{cruxes[0].explainer}</p>
+        </div>
+        <div class="grid-cards">
+          {transEds.slice(0, 6).map((ed) => (
+            <div class="card" style="padding:0.85rem 1rem;">
+              <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); margin-bottom:0.25rem;">{ed.name}</div>
+              <div style="font-family:var(--font-serif); font-size:1.1rem;">{cruxes[0].renderings[ed.id] || "—"}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <!-- Edition Buyer's Guide Matrix -->
+    <section class="card">
+      <h2 style="font-family:var(--font-title); font-size:1.35rem; margin-bottom:1rem;">📊 Edition Buyer's Guide &amp; Style Spectrum ({transEds.length} Translations)</h2>
+      <div style="display:flex; flex-direction:column; gap:0.75rem;">
+        {transEds.map((ed) => {
+          const edBadges = badges[ed.id] || [];
+          const cleanIsbn = ed.isbn.replace(/[^0-9X]/gi, "");
+          return (
+            <article class="card" style="padding:1rem; background:var(--bg-primary);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem;">
+                <div>
+                  <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                    <strong style="font-size:1.05rem;">✒️ {ed.name}</strong>
+                    <span class="pill pill-gold">{ed.year}</span>
+                    <span class="pill">{ed.format}</span>
+                    {ed.copyrightStatus === "public_domain" && <span class="pill pill-green">Free Public Domain</span>}
+                    {edBadges.map((b) => <span class="pill pill-accent" title={b.reason}>{b.icon} {b.badge}</span>)}
+                  </div>
+                  {ed.highlights && <p style="font-size:0.85rem; color:var(--text-secondary); margin-top:0.25rem;">{ed.highlights}</p>}
+                </div>
+                <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+                  <a href={`/compare/${work.slug}?mode=book&editions=${encodeURIComponent(ed.id)}`} class="btn btn-secondary btn-sm">📖 Preview</a>
+                  {cleanIsbn && (
+                    <a href={`https://www.worldcat.org/isbn/${cleanIsbn}`} target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="border:1px solid var(--border-subtle);">🏛️ Library ↗</a>
+                  )}
+                  {ed.copyrightStatus === "public_domain" && (
+                    <a href={`https://www.gutenberg.org/ebooks/search/?query=${encodeURIComponent(`${ed.name.replace(/\([^)]*\)/g, "")} ${work.title}`)}`} target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" style="border:1px solid var(--border-subtle);">📖 Read Free ↗</a>
+                  )}
+                </div>
+              </div>
+              <div class="spectrum-row">
+                <div class="spectrum-item"><span>Modernity</span><div class="bar-track"><div class="bar-fill" style={`width:${ed.modernity}%`}></div></div><strong>{ed.modernity}</strong></div>
+                <div class="spectrum-item"><span>Rhythm</span><div class="bar-track"><div class="bar-fill" style={`width:${ed.poeticity}%`}></div></div><strong>{ed.poeticity}</strong></div>
+                <div class="spectrum-item"><span>Fidelity</span><div class="bar-track"><div class="bar-fill" style={`width:${ed.fidelity}%`}></div></div><strong>{ed.fidelity}</strong></div>
+                <div class="spectrum-item"><span>Concision</span><div class="bar-track"><div class="bar-fill" style={`width:${ed.concision}%`}></div></div><strong>{ed.concision}</strong></div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

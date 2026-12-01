@@ -1,0 +1,24 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import MatchmakerQuiz from "../../components/MatchmakerQuiz.svelte";
+import { getSectionAlignedData } from "../../db/queries";
+
+const { slug } = Astro.params;
+const data = slug ? await getSectionAlignedData(slug) : null;
+if (!data) {
+  return Astro.redirect("/matchmaker");
+}
+
+const transEds = data.editions.filter((e) => e.type === "translation");
+---
+
+<BaseLayout title={`Find My ${data.work.title} Translation`} activeNav="matchmaker">
+  <MatchmakerQuiz
+    client:load
+    work={data.work}
+    editions={transEds}
+    sourceUnits={data.sourceUnits}
+    transByEdition={data.transByEdition}
+    linksByEdition={data.linksByEdition}
+  />
+</BaseLayout>

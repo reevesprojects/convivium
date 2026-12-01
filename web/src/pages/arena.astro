@@ -1,0 +1,59 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ArenaBattle from "../components/ArenaBattle.svelte";
+import { getAllWorksSummary, getSectionAlignedData } from "../db/queries";
+import { db } from "../db/client";
+import { arenaRatings, editions } from "../db/schema";
+import { desc, eq } from "drizzle-orm";
+
+const works = (await getAllWorksSummary()).filter((w) => w.translationCount >= 2).slice(0, 12);
+const matchups: {
+  workId: string;
+  workSlug: string;
+  workTitle: string;
+  ref: string;
+  source: string;
+  edA: { id: string; name: string; year: string; text: string };
+  edB: { id: string; name: string; year: string; text: string };
+}[] = [];
+
+for (const w of works) {
+  const sec = await getSectionAlignedData(w.slug);
+  if (!sec || !sec.sourceUnits.length) continue;
+  const trans = sec.editions.filter((e) => e.type === "translation");
+  if (trans.length < 2) continue;
+  const su = sec.sourceUnits[0];
+  const shuffled = [...trans].sort(() => Math.random() - 0.5);
+  const pickText = (edId: string) => {
+    const lk = (sec.linksByEdition[edId] || []).find((l) => su.orderIndex >= l.sourceStartIdx && su.orderIndex <= l.sourceEndIdx);
+    if (!lk) return "";
+    return (sec.transByEdition[edId] || [])
+      .filter((u) => u.unitIndex >= lk.transStartIdx && u.unitIndex <= lk.transEndIdx)
+      .map((u) => u.text)
+      .join(" ");
+  };
+  const valid = shuffled.map((e) => ({ id: e.id, name: e.name, year: e.year, text: pickText(e.id) })).filter((e) => e.text);
+  if (valid.length >= 2) {
+    matchups.push({
+      workId: w.id,
+      workSlug: w.slug,
+      workTitle: w.title,
+      ref: su.ref,
+      source: su.text,
+      edA: valid[0],
+      edB: valid[1]
+    });
+  }
+}
+
+const initialLeaderboard = await db
+  .select({ rating: arenaRatings, edition: editions })
+  .from(arenaRatings)
+  .innerJoin(editions, eq(arenaRatings.editionId, editions.id))
+  .orderBy(desc(arenaRatings.elo))
+  .limit(15);
+---
+
+<BaseLayout title="Global Translation Arena — Blind ELO Rankings" activeNav="arena">
+  <ArenaBattle client:load matchups={matchups} initialLeaderboard={initialLeaderboard} />
+</BaseLayout>

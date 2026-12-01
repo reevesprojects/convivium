@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import CatalogBrowser from "../components/CatalogBrowser.svelte";
+import { getAllWorksSummary, getCorpusStats } from "../db/queries";
+
+const [works, stats] = await Promise.all([getAllWorksSummary(), getCorpusStats()]);
+---
+
+<BaseLayout title="Classical & World Literature Translation Studio" activeNav="library">
+  <section class="card" style="text-align:center; padding:2.5rem 1.5rem; margin-bottom:1.75rem; background:radial-gradient(circle at 50% 25%, var(--accent-surface), var(--bg-surface) 72%);">
+    <div style="font-family:var(--font-mono); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.14em; color:var(--accent-primary); margin-bottom:0.5rem;">
+      {stats.works} Landmark Works • {stats.editions.toLocaleString()} Editions • {stats.phraseAlignments.toLocaleString()} Phrase Links
+    </div>
+    <h1 style="font-family:var(--font-title); font-size:2.6rem; margin-bottom:0.6rem;">Convivium 2.0</h1>
+    <p style="font-family:var(--font-serif); font-size:1.35rem; color:var(--text-secondary); max-width:720px; margin:0 auto 1.35rem;">
+      Compare translations side-by-side with many-to-many canonical span alignment, phrase-level hover correspondence, and 60-second blind taste tests—so you can pick the edition you'll love reading.
+    </p>
+    <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
+      <a href="/matchmaker/homer-odyssey" class="btn btn-primary">🎯 60-Second Matchmaker</a>
+      <a href="/compare/homer-odyssey?section=full-book-1" class="btn btn-secondary">⚡ Full Book 1 Odyssey (444 Lines Auto-Aligned)</a>
+      <a href="/compare/homer-odyssey/wilson-vs-fagles" class="btn btn-secondary">⚔️ Wilson vs. Fagles</a>
+    </div>
+  </section>
+
+  <CatalogBrowser client:load works={works} />
+</BaseLayout>

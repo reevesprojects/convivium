@@ -1,0 +1,26 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ParallelStudio from "../../../components/ParallelStudio.svelte";
+import { getSectionAlignedData } from "../../../db/queries";
+
+const { slug, matchup } = Astro.params;
+const data = slug ? await getSectionAlignedData(slug) : null;
+if (!data) {
+  return Astro.redirect("/");
+}
+
+const [keyA = "", keyB = ""] = (matchup || "").split("-vs-");
+const edA = data.editions.find((e) => e.editionKey === keyA);
+const edB = data.editions.find((e) => e.editionKey === keyB);
+const matchedIds = [edA?.id, edB?.id].filter((x): x is string => Boolean(x));
+const pageTitle = edA && edB ? `${data.work.title}: ${edA.name} vs. ${edB.name}` : `Compare ${data.work.title} Translations`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={`Head-to-head translation comparison of ${data.work.title}: ${edA?.name || keyA} vs. ${edB?.name || keyB}.`}
+  fluid={true}
+  activeNav="library"
+>
+  <ParallelStudio client:load data={data} initialMode="parallel" initialEditions={matchedIds} />
+</BaseLayout>

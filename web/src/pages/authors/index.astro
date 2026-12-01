@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getAllAuthorsWithCounts } from "../../db/queries";
+
+const authors = await getAllAuthorsWithCounts();
+---
+
+<BaseLayout title="Authors Directory" activeNav="authors">
+  <h1 style="font-family:var(--font-title); font-size:2rem; margin-bottom:1.25rem;">🏛️ Authors ({authors.length})</h1>
+  <div class="grid-cards">
+    {authors.map((a) => (
+      <a href={`/authors/${a.id}`} class="card" style="display:flex; flex-direction:column; gap:0.5rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <strong style="font-family:var(--font-title); font-size:1.15rem;">{a.icon} {a.name}</strong>
+            <div style="font-family:var(--font-serif); font-style:italic; color:var(--text-secondary);">{a.originalName} ({a.era})</div>
+          </div>
+          <span class="pill pill-accent">{a.language}</span>
+        </div>
+        <p style="font-size:0.86rem; color:var(--text-secondary); flex:1;">{a.bio.slice(0, 150)}…</p>
+        <span class="pill pill-gold" style="align-self:flex-start;">{a.workCount} {a.workCount === 1 ? "Work" : "Works"}</span>
+      </a>
+    ))}
+  </div>
+</BaseLayout>
