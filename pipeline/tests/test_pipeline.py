@@ -80,3 +80,16 @@ def test_v1_migration_into_temp_sqlite(tmp_path: Path):
     crux = conn.execute("SELECT title FROM cruxes WHERE work_id = 'homer-odyssey'").fetchone()
     assert crux is not None and "Polytropos" in crux["title"]
     conn.close()
+
+
+def test_wikisource_verse_parser():
+    from convivium_pipeline.harvesters.wikisource import parse_wikisource_verse_html
+    html = """<div class="poem">
+      <p>The man for wisdom's various arts renown'd,<br/>
+      Long exercised in woes, O Muse! resound; 2<br/>
+      <span class="pagenum">[1]</span>
+      Who, when his arms had wrought the destined fall</p>
+    </div>"""
+    lines = parse_wikisource_verse_html(html)
+    assert len(lines) == 3
+    assert lines[1].endswith("resound;")

@@ -246,20 +246,28 @@
 <!-- Section & Edition Selector Bar -->
 <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center; margin-bottom:0.85rem;">
   {#if data.sections.length > 1}
-    <div style="display:flex; align-items:center; gap:0.4rem;">
+    {@const secIdx = data.sections.findIndex((s) => s.slug === data.activeSection.slug)}
+    <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
       <span style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted);">📜 Passage:</span>
+      {#if secIdx > 0}
+        <a href={`/compare/${data.work.slug}?section=${encodeURIComponent(data.sections[secIdx - 1].slug)}&mode=${mode}`} class="btn btn-secondary btn-sm" title="Previous passage">‹</a>
+      {/if}
       <select
         value={data.activeSection.slug}
         onchange={(e) => {
           const target = (e.currentTarget as HTMLSelectElement).value;
           window.location.href = `/compare/${data.work.slug}?section=${encodeURIComponent(target)}&mode=${mode}`;
         }}
-        style="padding:0.35rem 0.65rem; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--bg-surface);"
+        style="padding:0.35rem 0.65rem; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--bg-surface); max-width:340px;"
       >
         {#each data.sections as sec}
           <option value={sec.slug}>{sec.title}</option>
         {/each}
       </select>
+      {#if secIdx < data.sections.length - 1}
+        <a href={`/compare/${data.work.slug}?section=${encodeURIComponent(data.sections[secIdx + 1].slug)}&mode=${mode}`} class="btn btn-secondary btn-sm" title="Next passage">›</a>
+      {/if}
+      <span style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-muted);">{secIdx + 1}/{data.sections.length}</span>
     </div>
   {/if}
 
