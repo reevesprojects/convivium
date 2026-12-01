@@ -298,6 +298,77 @@ export const ExternalLinksService = {
     return links;
   },
 
+  /**
+   * Direct "Get This Exact Edition" links for readers who have chosen a translation.
+   */
+  getAcquireEditionLinks(edition, text) {
+    if (!edition) return [];
+    const translatorName = edition.name.replace(/\s*\([^)]*\)/g, "").trim();
+    const workTitle = text ? (text.title || "").replace(/\s*\([^)]*\)/g, "").trim() : "";
+    const query = `${translatorName} ${workTitle}`.trim();
+    const encQuery = encodeURIComponent(query);
+    const yr = parseInt(String(edition.year || "").match(/\d{4}/)?.[0] || "2000", 10);
+    const links = [];
+
+    if (yr > 0 && yr < 1929) {
+      links.push({
+        label: "Read Free (Gutenberg)",
+        icon: "📖",
+        kind: "free",
+        url: `https://www.gutenberg.org/ebooks/search/?query=${encQuery}&submit_search=Go%21`
+      });
+      links.push({
+        label: "Standard Ebooks",
+        icon: "✨",
+        kind: "free",
+        url: `https://standardebooks.org/ebooks?query=${encodeURIComponent(workTitle)}`
+      });
+      links.push({
+        label: "LibriVox Audio",
+        icon: "🎧",
+        kind: "audio",
+        url: `https://librivox.org/search?q=${encodeURIComponent(workTitle)}`
+      });
+    }
+
+    if (edition.isbn) {
+      const cleanIsbn = edition.isbn.replace(/[^0-9X]/gi, "");
+      links.push({
+        label: "Find in Local Library",
+        icon: "🏛️",
+        kind: "library",
+        url: `https://www.worldcat.org/isbn/${cleanIsbn}`
+      });
+      links.push({
+        label: "Open Library",
+        icon: "📚",
+        kind: "library",
+        url: `https://openlibrary.org/isbn/${cleanIsbn}`
+      });
+      links.push({
+        label: "Bookshop.org",
+        icon: "🛍️",
+        kind: "buy",
+        url: `https://bookshop.org/search?keywords=${cleanIsbn}`
+      });
+    } else {
+      links.push({
+        label: "Find in Library",
+        icon: "🏛️",
+        kind: "library",
+        url: `https://search.worldcat.org/search?q=${encQuery}`
+      });
+      links.push({
+        label: "Bookshop.org",
+        icon: "🛍️",
+        kind: "buy",
+        url: `https://bookshop.org/search?keywords=${encQuery}`
+      });
+    }
+
+    return links;
+  },
+
   // Translator-level links
   getTranslatorLinks(translator) {
     if (!translator) return [];
