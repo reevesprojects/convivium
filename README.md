@@ -1,65 +1,39 @@
 # Convivium
-A translation comparison studio for the modern scholar.
 
-Inspired by [Bibliothekai](https://bibliothekai.ktema.org/) ([GitHub](https://github.com/davidmreed/bibliothekai)), Convivium is a digital humanities platform designed to facilitate deep analysis and side-by-side comparison of multiple translations of classical texts (Ancient Greek & Latin).
+A comparative translation studio for classical and world literature.
 
----
-
-## Features
-
-- **Parallel Text Studio**: Display multiple translations alongside the original Greek/Latin source text simultaneously with synchronized line-by-line alignment.
-- **Synchronous Highlighting Engine**: Hovering over any verse in the original Greek/Latin or in any translation instantly illuminates the corresponding segment across all active columns.
-- **Meter & Scansion Visualizer**: Syllabic metrical patterns (Dactylic Hexameter, Hendecasyllabics, Elegiacs, Sapphics, Iambic Trimeter), foot divisions (`|`), caesura markers (`‖`), and macron/breve notations (`– ⏑ ⏑`).
-- **Apparatus Criticus / Variant Readings**: Inspect primary manuscript witnesses (OCT, Teubner, Laurentianus, Parisinus, Venetus A) and editorial textual variants directly in the text and scholarly drawer.
-- **Interlinear / Stacked Mode**: Toggle between a multi-column parallel studio and an interleaved line-by-line comparative card view.
-- **Lexical Diff & Variance Highlighting**: Instantly visualize how translators' vocabulary choices diverge from each other through dynamic lexical variance highlighting.
-- **Scholarly Commentary Drawer**: Click any verse to inspect historical context, grammar, Logeion/LSJ lexicon lookups, apparatus criticus, and auto-saved notes.
-- **Bibliothekai-inspired Catalog**: Browse by **Texts**, **Ancient Authors**, or **Modern Translators**.
-- **Multi-Corpus Search**: Search Greek/Latin lemmas, diacritic-insensitive vocabulary, translator names, author biographies, and commentary notes (`Ctrl+K` or `/`).
+Inspired by [Bibliothekai](https://bibliothekai.ktema.org/) ([GitHub](https://github.com/davidmreed/bibliothekai)), **Convivium** is a zero-build digital humanities platform designed for deep philological analysis and side-by-side comparison of **86 landmark works** across **1,100+ historical and modern translations**—spanning Ancient Greek, Latin, Biblical Hebrew, Sanskrit, Akkadian, Classical Chinese, Classical Persian, and medieval-to-modern European languages.
 
 ---
 
-## Curated Classical & World Literature Corpus (35 Landmark Works)
+## Key Features
 
-Every work in Convivium includes the full original ancient language text (with scansion, grammatical apparatus, and lexicon links) alongside **6 to 12 distinct historical and modern translations**:
+- **60-Second "Find My Translation" Matchmaker (`🎯`)**: A guided blind taste test per work (with optional Verse/Prose & Era filters and Web Speech audio playback) that scores your preferences across 4–5 passages and reveals your #1 and #2 best-fit translations with plain-English reasoning and direct borrow/buy/free links.
+- **Book-Page Continuous Preview ("Page Feel" Mode)**: Switch alongside Parallel and Interlinear to read two chosen translations side-by-side as naturally typeset book spreads (with drop caps, continuous prose paragraphs or stanza breaks, reading-feel pacing stats, and **🔊 Listen** audio previews).
+- **Edition Buyer's Guide & Famous Cruxes**: Every work's overview plots all translations across 4 style axes (*Modernity*, *Rhythm*, *Fidelity*, *Concision*), awards **"Best For…"** badges (*Best First-Time Read*, *Best for Study*, *Best Read Aloud*, *Best Free Edition*), and spotlights **Famous Cruxes** (e.g., *polytropos*, *mēnis*, *hwæt*, *carpe diem*).
+- **Personal Reading List & Cross-Work Taste Profile (`📖 My List`)**: Pick your chosen edition on any work (*Want to Read* / *Reading* / *Finished*) and let Convivium build your cross-work taste fingerprint to recommend matching translators across all 86 works.
+- **Shareable Comparison & Verdict Cards (`🃏`)**: Select 2–4 translations on any passage, optionally mark your chosen pick, and export a formatted Reddit/Discord Markdown snippet, direct studio link, or PNG comparison card via HTML5 Canvas.
+- **Parallel Text Studio**: Compare multiple translations alongside the original source text with synchronized row highlighting, sticky source column (`📌 Pin Original`), chronological column sorting (`⏳ Sort by Year`), column reordering, and shareable URL state (`?section=...&editions=...&segment=...`).
+- **Interlinear / Stacked Mode**: Toggle seamlessly between multi-column parallel columns and an interleaved verse-by-verse comparative card layout without losing active translators, passage section, or selected verse.
+- **Active-Column & Baseline Lexical Diff**: Visualize shared lexical stems vs. distinct translator vocabulary across *active* columns—or pin any translation (or the literal gloss) as a **Baseline** to inspect divergences and word-count compression.
+- **Meter & Scansion Engine**: Inspect line-level metrical scansions where annotated and reference metrical schemas (Dactylic Hexameter, Phalaecian Hendecasyllabics, Elegiac Couplets, Iambic Trimeter, Sapphic Stanzas, Greater Asclepiadean, Terza Rima, Alexandrines, Old English Alliterative Verse, and Iambic Pentameter).
+- **Dockable Scholarly Commentary Drawer**: Click or press `Enter` on any verse to inspect manuscript variants (*apparatus criticus*), Logeion/LSJ lexicon breakdowns, commentary notes, Prev/Next verse stepping, citation link copying, and auto-saved personal study notes—with side-by-side docking on wide desktop displays.
+- **Translation Arena (`⚔️`)**: Blind pairwise matchups between anonymous translations with persistent ELO leaderboards per work and one-click deep links back into the Parallel Studio.
+- **Custom Text & Column Studio**: Align brand-new texts locally, edit saved custom works, or **inject your own translation column directly onto any of the 86 built-in works** for classroom workshops and translation seminars.
+- **Diacritic-Insensitive Multi-Corpus Search**: Press `Ctrl+K` or `/` to search polytonic Greek, Latin, Hebrew, translations, authors, translators, and your own study notes with accent-insensitive highlighting and keyboard navigation (`↑`/`↓`/`Enter`).
+- **Fast Lazy-Loaded Shards & Offline PWA**: Boots instantaneously from a compact catalog manifest while lazy-loading language shards on demand, with a Service Worker + Web App Manifest for offline reading and JSON/Markdown note backup.
 
-1. **Homer — *Odyssey*** (12 translations: Wilson, Fagles, Lattimore, Pope, Chapman, Rouse, Butcher & Lang, Lawrence, Butler, Lombardo, Johnston, Merrill)
-2. **Virgil — *Aeneid*** (12 translations: Fagles, Ruden, Dryden, Day Lewis, Mandelbaum, West, Williams, Conington, Douglas, Ahl, Ferry, Bartsch)
-3. **Homer — *Iliad*** (9 translations: Alexander, Fagles, Lattimore, Pope, Chapman, Derby, Butler, Murray Loeb, Lombardo)
-4. **Beowulf** (9 translations: Heaney, Tolkien, Gummere, Hall, Kennedy, Alexander, Crossley-Holland, Ringler, Headley)
-5. **Dante Alighieri — *Divine Comedy (Inferno)*** (9 translations: Mandelbaum, Longfellow, Ciardi, Cary, Hollander, Sayers, Pinsky, Musa, Kirkpatrick)
-6. **Sophocles — *Oedipus Rex*** (8 translations: Fagles, Jebb, Storr Loeb, Yeats, Plumptre, Grene, Roche, Johnston)
-7. **Herodotus — *The Histories*** (8 translations: Holland, Rawlinson, Godley Loeb, Macaulay, Beloe, de Sélincourt, Waterfield, Purvis)
-8. **Plato — *The Republic*** (9 translations: Bloom, Jowett, Grube & Reeve, Shorey Loeb, Spens, Cornford, Lee, Waterfield, Griffith)
-9. **Aristotle — *Politics*** (9 translations: Jowett, Rackham Loeb, Sinclair, Barker, Ellis, Welldon, Lord, Reeve, Saunders)
-10. **Lucretius — *On the Nature of Things*** (9 translations: Bailey, Munro, Leonard, Rouse Loeb, Creech, Good, Stallings, Humphries, Ferguson Smith)
-11. **Horace — *Odes 1.11 (Carpe Diem)*** (9 translations: Smart, Bennett Loeb, Conington, Lytton, Milton, Francis, Cunningham, Sisson, Raffel)
-12. **Ovid — *Metamorphoses*** (8 translations: Golding, Dryden, Miller Loeb, Sandys, Humphries, Mandelbaum, Martin, McCarter)
-13. **Epictetus — *Enchiridion (The Handbook)*** (8 translations: Carter, Long, Oldfather Loeb, Higginson, Staniforth, Hard, White, Dobbin)
-14. **Augustine of Hippo — *Confessions*** (8 translations: Chadwick, Pusey, Sheed, Watts Loeb, Pine-Coffin, Outler, Boulding, Ruden)
-15. **Aristotle — *Poetics*** (8 translations: Butcher, Bywater, Heath, Twining, Cooper, Else, Halliwell, Sachs)
-16. **Euripides — *Medea*** (8 translations: Taplin, Warner, Coleridge, Murray, Way, Jeffers, Vellacott, Svarlien)
-17. **Thucydides — *History: Pericles' Funeral Oration*** (8 translations: Hobbes, Crawley, Warner, Smith, Jowett, Blanco, Mynott, Hammond)
-18. **Plato — *Symposium: Diotima's Ladder of Love*** (8 translations: Shelley, Jowett, Nehamas & Woodruff, Sydenham, Hamilton, Joyce, Waterfield, Gill)
-19. **Hesiod — *Works and Days*** (8 translations: Stallings, Lattimore, West, Chapman, Cooke, Elton, Evelyn-White, Wender)
-20. **Gospel of John — *The Logos Prologue*** (8 translations: Hart, KJV, Tyndale, Wycliffe, Geneva, Douay-Rheims, Young, RSV)
-21. **Cicero — *In Catilinam I*** (7 translations: Yonge, Lord Loeb, Grant, Guthrie, Duncan, Shuckburgh, Berry)
-22. **Seneca — *De Brevitate Vitae*** (7 translations: Basore Loeb, Costa, Stewart, Lodge, L'Estrange, Campbell, Romm)
-23. **Genesis 1:1–5 — *Creation & First Light*** (8 translations: KJV, Alter, Tyndale, Fox, Coverdale, Geneva, Douay-Rheims, JPS)
-24. **Bhagavad Gita — *The Eternal Self*** (8 translations: Arnold, Miller, Mascaró, Wilkins, Telang, Edgerton, Isherwood, Johnson)
-25. **The Epic of Gilgamesh — *He Who Saw the Deep*** (6 translations: George, Mitchell, Kovacs, Sandars, Ferry, Helle)
-26. **Geoffrey Chaucer — *The Canterbury Tales*** (7 translations: Coghill, Tatlock & MacKaye, Nicolson, Wright, Lumiansky, Ackroyd, Raffel)
-27. **Niccolò Machiavelli — *The Prince*** (8 translations: Marriott, Bull, Mansfield, Ricci, Dacres, Neville, Parks, Constantine)
-28. **Miguel de Cervantes — *Don Quixote*** (8 translations: Grossman, Shelton, Motteux, Ormsby, Smollett, Jarvis, Putnam, Rutherford)
-29. **Plato — *Apology of Socrates*** (6 translations: Jowett, Fowler Loeb, Church, Allen, West & West, Grube & Reeve)
-30. **Aeschylus — *Agamemnon*** (7 translations: Taplin, Smyth Loeb, Lattimore, Morshead, Vellacott, Meineck, Collard)
-31. **Sappho — *Fragment 31*** (6 translations: Carson, Symonds, Barnstone, Rayor, Powell, Lobel & Page)
-32. **Marcus Aurelius — *Meditations*** (6 translations: Hays, Long, Staniforth, Hard, Farquharson, Haines Loeb)
-33. **Virgil — *Eclogues*** (7 translations: Lee, Fairclough Loeb, Ferry, Day Lewis, Ferry, Slavitt, Ferry)
-34. **Virgil — *Georgics*** (7 translations: Fairclough Loeb, Wilkinson, Day Lewis, Ferry, Fallon, Lembke, Kline)
-35. **Catullus — *Carmen 5 & 85*** (6 translations: Burton & Smithers, Postgate Loeb, Martin, Cornish Loeb, Sisson, Green)
+---
 
+## Corpus Overview (86 Landmark Works Across 5 Language Shards)
 
+| Corpus Shard | Languages Covered | Representative Works |
+| :--- | :--- | :--- |
+| **Greek (`greek.js`)** | Ancient, Epic, Aeolic, Attic & Koine Greek | Homer (*Odyssey*, *Iliad*), Hesiod (*Works and Days*, *Theogony*), Sappho (*Fr. 31*), Aeschylus (*Agamemnon*), Sophocles (*Oedipus Rex*, *Antigone*), Euripides (*Medea*, *Bacchae*), Herodotus, Thucydides, Plato (*Republic*, *Symposium*, *Apology*), Aristotle (*Politics*, *Poetics*, *Nicomachean Ethics*), Epictetus, Marcus Aurelius, *Gospel of John* |
+| **Latin (`latin.js`)** | Classical & Late Antique Latin | Virgil (*Aeneid*, *Georgics*, *Eclogues* — Lee, Fairclough Loeb, Ferry, Day Lewis, Slavitt, Kline, Mackail), Lucretius, Catullus, Cicero (*In Catilinam I*, *De Amicitia*), Horace (*Odes*), Ovid (*Metamorphoses*), Seneca (*De Brevitate Vitae*), Tacitus, Juvenal, Boethius, Augustine (*Confessions*) |
+| **Near Eastern & Asian (`nearEastern.js`)** | Biblical Hebrew, Akkadian, Sanskrit, Classical Chinese, Persian | *Epic of Gilgamesh*, *Genesis*, *Book of Job*, *Psalms*, *Bhagavad Gita*, Kalidasa (*Shakuntala*), Laozi (*Tao Te Ching*), Sun Tzu (*The Art of War*), Omar Khayyam (*Rubaiyat*) |
+| **Medieval & Renaissance (`medievalRenaissance.js`)** | Old/Middle/Early Modern English, Italian, Old/Renaissance French, Spanish, Portuguese, Scholastic Latin | *Beowulf*, *Sir Gawain*, Chaucer (*Canterbury Tales*), *Song of Roland*, Marie de France, Villon, Montaigne, Dante (*Inferno*, *Purgatorio*, *Paradiso*), Petrarch, Boccaccio, Machiavelli (*The Prince*), Aquinas, Camões (*Os Lusíadas*), Cervantes (*Don Quixote*), Shakespeare, Milton |
+| **Modern Classics (`modern.js`)** | French, German, Russian, Italian, Spanish, Norwegian | Molière (*Tartuffe*), Voltaire (*Candide*), Baudelaire (*Les Fleurs du mal*), Rimbaud, Proust, Goethe (*Faust*), Rilke, Kafka, Pushkin (*Eugene Onegin*), Dostoevsky, Tolstoy, Chekhov, Leopardi, Ibsen (*A Doll's House*) |
 
 ---
 
@@ -67,34 +41,32 @@ Every work in Convivium includes the full original ancient language text (with s
 
 ### Prerequisites
 
-- A modern web browser supporting HTML5, ES Modules, and CSS Custom Properties.
-- No build tools, NodeJS, or bundlers required to run directly.
+- Any modern web browser supporting ES Modules and CSS Custom Properties.
+- Zero build tools, bundlers, or external runtime dependencies required.
 
 ### Running Locally
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd convivium
-   ```
+```bash
+git clone <repository-url>
+cd convivium
 
-2. Open `index.html` in your web browser:
-   - Direct file open: double-click `index.html` in your file explorer.
-   - Or run with any local dev server:
-     ```bash
-     # Using Python
-     python -m http.server 8000
-     # Or using Node
-     npx serve .
-     ```
-   - Navigate to `http://localhost:8000`.
+# Serve with Python:
+python -m http.server 8000
+
+# Or with Node:
+npx serve .
+```
+
+Then open `http://localhost:8000` in your browser.
 
 ---
 
 ## Keyboard Shortcuts
 
-- `Ctrl + K` or `/` : Open Global Library & Verse Search.
-- `Escape` : Close search modal, settings modal, or commentary drawer.
+- `Ctrl + K` or `/` : Open Global Corpus & Verse Search (`↑` / `↓` / `Enter` to navigate results)
+- `↑` / `↓` (in Parallel Studio) : Step through verses with live commentary synchronization
+- `Enter` / `Space` (on focused verse or lexicon word) : Open Commentary Drawer or Lexicon Popover
+- `Escape` : Close active modal, popover, or commentary drawer
 
 ---
 
@@ -102,81 +74,47 @@ Every work in Convivium includes the full original ancient language text (with s
 
 ```
 convivium/
-├── index.html                  # Main application entry point
+├── index.html                    # Main application shell
+├── manifest.webmanifest          # Installable PWA manifest
+├── sw.js                         # Offline stale-while-revalidate Service Worker
 ├── css/
-│   ├── main.css                # Design system tokens, typography, theme engines
-│   ├── components.css          # Cards, pills, badges, search modal, commentary drawer
-│   └── comparison.css          # Parallel grid, interlinear cards, synchronized hover, diff, scansion
+│   ├── main.css                  # Design tokens, themes, RTL & accessibility rules
+│   ├── components.css            # Cards, pills, collections, modals, dockable drawer, toasts
+│   └── comparison.css            # Parallel studio grid, sticky source, interlinear, diff, Arena
 ├── js/
-│   ├── app.js                  # Main controller, router, lifecycle manager
+│   ├── app.js                    # Router, view lifecycle cleanup, Bookmarks & Notes view
 │   ├── data/
-│   │   ├── texts.js            # Classical aligned texts dataset + footnotes + vocab
-│   │   ├── texts/              # Modular language corpora (greek, latin, medieval, nearEastern)
-│   │   ├── authors.js          # Author catalog, dates, and bios
-│   │   └── translators.js      # Translator catalog, styles, radar metrics, and approaches
+│   │   ├── catalogManifest.js    # Compact 86-work metadata manifest for fast startup
+│   │   ├── texts.js              # Full corpus barrel export
+│   │   ├── texts/                # On-demand language shards (greek, latin, nearEastern, medievalRenaissance, modern)
+│   │   ├── authors.js            # Author biographies, eras, and genres
+│   │   ├── translators.js        # Curated & dynamically synthesized 1,100+ translator profiles
+│   │   └── isbns.js              # Verified ISBN-13 reference registry
 │   ├── services/
-│   │   ├── storage.js          # LocalStorage manager for settings, notes, custom texts
-│   │   ├── search.js           # Multi-corpus diacritic-insensitive search engine
-│   │   ├── diff.js             # Translation variance and lexical diff calculator
-│   │   └── scansion.js         # Classical meter & scansion parsing engine
+│   │   ├── corpusLoader.js       # Dynamic shard loader & custom translation column merger
+│   │   ├── studioHelpers.js      # URL state sync, section deep-linking, lexicon word popovers
+│   │   ├── storage.js            # LocalStorage persistence, custom columns, JSON/Markdown backup
+│   │   ├── search.js             # Diacritic-insensitive corpus & personal-note search + highlighter
+│   │   ├── diff.js               # Active-column & baseline lexical stem variance engine
+│   │   ├── scansion.js           # Classical & vernacular meter reference & scansion formatter
+│   │   ├── externalLinks.js      # Perseus, Sefaria, Gutenberg, Standard Ebooks, WorldCat links
+│   │   └── utils.js              # HTML escaping, century-aware date parser, RTL/lang metadata, toasts
 │   └── components/
-│       ├── catalogView.js      # Bibliothekai-style catalog (Texts, Authors, Translators)
-│       ├── parallelView.js     # Side-by-side synchronized column studio + scansion overlay
-│       ├── interlinearView.js  # Interleaved line-by-line stacked comparison + scansion
-│       ├── detailView.js       # Detailed profiles for texts, authors, and translators
-│       ├── commentaryDrawer.js # Sliding commentary, lexicon lookup, & apparatus criticus
-│       ├── searchModal.js      # Global quick-search dialog
-│       ├── settingsModal.js    # Display & typography customization dialog
-│       └── importModal.js      # Custom text & translation alignment wizard
-├── LICENSE                     # BSD 3-Clause License
-└── README.md                   # Documentation & User Guide
+│       ├── catalogView.js        # Collections, timeline slider, language filter, paginated translators
+│       ├── parallelView.js       # Multi-column studio, chronological sort, baseline diff, sticky source
+│       ├── interlinearView.js    # Stacked verse comparison with full studio feature parity
+│       ├── detailView.js         # Work, Author, and Translator detail profiles
+│       ├── commentaryDrawer.js   # Slide-out / dockable apparatus, lexicon, & personal notes panel
+│       ├── arenaView.js          # Blind pairwise translation battles & ELO leaderboard
+│       ├── searchModal.js        # Debounced global search modal with keyboard navigation
+│       ├── settingsModal.js      # Themes, typography, layout preferences, & JSON/Markdown backup
+│       └── importModal.js        # Custom text alignment, editing, & built-in work column injector
+├── LICENSE                       # BSD 3-Clause License
+└── README.md                     # Documentation
 ```
-
 
 ---
 
 ## License
 
-BSD 3-Clause License
-
-Copyright (c) 2026, Benjamin Reeves
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-   contributors may be used to endorse or promote products derived from
-   this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
----
-
-## Contact
-
-Benjamin Reeves
-https://www.linkedin.com/in/benjamin-reeves-/
-
----
-
-## Acknowledgments
-
-- Inspired by [Bibliothekai](https://bibliothekai.ktema.org/) by David M. Reed.
-- Thanks to the open digital classics community ([Perseus Digital Library](http://www.perseus.tufts.edu/), [Logeion](https://logeion.uchicago.edu/)).
-- Special thanks to the classical translators who have preserved and reinterpreted these timeless works across generations.
+BSD 3-Clause License — Copyright (c) 2026, Benjamin Reeves. See [LICENSE](LICENSE) for full text.
